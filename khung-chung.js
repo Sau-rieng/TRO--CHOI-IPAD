@@ -69,7 +69,7 @@
 .kcTien i{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);color:var(--kcMut)}\
 .kcTien i.sep{margin-left:6px}.kcTien i.cur{background:var(--kcGold);color:#222}.kcTien i.ok{background:var(--kcOk);color:#fff}.kcTien i.mot{background:#c98b2b;color:#fff}.kcTien i.sai{background:var(--kcBad);color:#fff}\
 .kcTien b{margin-left:6px;font-size:14px}.kcTien i.xong{background:#5b7bd5;color:#fff}.kcOpt.chon{background:rgba(91,123,213,.3);border-color:#8fa6ff}\
-.kcXem li.kcXc{cursor:pointer}.kcXem li.kcXc:hover{background:rgba(255,255,255,.14)}.kcXemCT{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px;line-height:1.5;text-align:left}.kcXemCT .d{color:#7ee2a2;font-weight:700}.kcXemCT .s{color:#ff9d93;font-weight:700}.kcXemCT small{display:block;color:#b8c2c2;margin-top:4px}\
+#kcHet{align-items:flex-start}#kcHet>.kcTo{margin:auto 0}.kcXem li.kcXc{cursor:pointer}.kcXem li.kcXc:hover{background:rgba(255,255,255,.14)}.kcXemCT{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px;line-height:1.5;text-align:left}.kcXemCT .d{color:#7ee2a2;font-weight:700}.kcXemCT .s{color:#ff9d93;font-weight:700}.kcXemCT small{display:block;color:#b8c2c2;margin-top:4px}\
 .kcGio{background:var(--kcBg);border:1px solid var(--kcLine);border-radius:12px;padding:8px 12px;font-weight:700;font-variant-numeric:tabular-nums}\
 .kcGio.it{background:var(--kcBad)}\
 .kcTen{position:fixed;top:10px;left:10px;z-index:40;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}\
@@ -130,8 +130,8 @@
       // thoat
       '<div class="kcLop" id="kcHoiThoat" hidden><div class="kcTo" style="max-width:440px"><h2>Thoát trò chơi?</h2><p>Bài chơi sẽ kết thúc và gửi điểm hiện có.</p><div class="kcHang"><button class="kcNut phu" id="kcKhong">Chơi tiếp</button><button class="kcNut" id="kcCo">Thoát và gửi điểm</button></div></div></div>' +
       // ket thuc
-      '<div class="kcLop" id="kcHet" hidden><div class="kcTo kcKq" style="max-width:620px"><h2 id="kcHetTieuDe">Hoàn thành</h2><div class="kcDiem" id="kcDiemCuoi"></div><dl id="kcBang"></dl><ul class="kcXem" id="kcXem"></ul>' +
-        '<p class="kcGui" id="kcGui" hidden></p><div class="kcHang"><button class="kcNut phu" id="kcGuiLai" hidden>Gửi lại</button><button class="kcNut" id="kcMoi">Lượt chơi mới</button></div></div></div>';
+      '<div class="kcLop" id="kcHet" hidden><div class="kcTo kcKq" style="max-width:620px"><h2 id="kcHetTieuDe">Hoàn thành</h2><div class="kcDiem" id="kcDiemCuoi"></div><dl id="kcBang"></dl>' +
+        '<p class="kcGui" id="kcGui" hidden></p><div class="kcHang"><button class="kcNut phu" id="kcGuiLai" hidden>Gửi lại</button><button class="kcNut" id="kcMoi">Lượt chơi mới</button></div><ul class="kcXem" id="kcXem"></ul></div></div>';
     document.body.appendChild(w);
   }
 
@@ -296,22 +296,36 @@
     $('kcXem').innerHTML = Q.map(function (q, i) {
       var a = answers[i], bg = a === undefined ? '#555' : a >= q.max - 1e-9 ? '#3fae6b' : a > 0 ? '#c98b2b' : '#d9483b';
       return '<li class="kcXc" data-i="' + i + '" role="button" tabindex="0" title="Bấm để xem lại câu này"><i style="background:' + bg + '">' + (i + 1) + '</i>' + { mc: 'TN', tf: 'Đ/S', sa: 'TLN' }[q.t] + ': ' + (a === undefined ? 'chưa làm' : a >= q.max - 1e-9 ? 'đúng' : a > 0 ? 'đúng 1 phần' : 'sai') + ' · ' + (a === undefined ? '0' : fmt(a)) + '/' + fmt(q.max) + 'đ</li>';
-    }).join('') + '<li style="flex-basis:100%;background:none;padding:0;font-size:12px;color:#b8c2c2">Bấm vào từng câu để xem câu hỏi, lựa chọn của ' + (nhom() ? 'nhóm' : 'em') + ', đáp án và lời giải.</li><li id="kcXemCT" style="flex-basis:100%;background:none;padding:0;display:block"></li>';
+    }).join('') + '<li class="kcXemNut" style="flex-basis:100%;background:none;padding:0;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' +
+      '<button type="button" class="kcNut" data-m="sai">📖 Xem lại câu sai (' + Q.filter(function (q, i) { return !(answers[i] >= q.max - 1e-9); }).length + ')</button>' +
+      '<button type="button" class="kcNut phu" data-m="tat">Xem lại tất cả ' + NQ + ' câu</button></li><li id="kcXemCT" style="flex-basis:100%;background:none;padding:0;display:block"></li>';
     [].forEach.call($('kcXem').querySelectorAll('.kcXc'), function (li) {
       li.onclick = li.onkeydown = function (e) { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; if (e.preventDefault) e.preventDefault(); xemLaiCau(+li.getAttribute('data-i')); };
     });
+    [].forEach.call($('kcXem').querySelectorAll('.kcXemNut button'), function (b) { b.onclick = function () { xemLaiDs(b.getAttribute('data-m')); }; });
+    xemLaiDs('sai');   // mở sẵn phần xem lại câu sai ngay trên màn hình kết quả
     $('kcHet').hidden = false;
   }
+  // Xem lại bài ngay trên màn hình kết quả: 'sai' = câu sai/chưa đúng hết, 'tat' = mọi câu
+  function xemLaiDs(m) {
+    var o = $('kcXemCT'), ds = Q.map(function (q, i) { return i; }).filter(function (i) { return m === 'tat' || !(answers[i] >= Q[i].max - 1e-9); });
+    o.setAttribute('data-m', m); o.removeAttribute('data-i');
+    [].forEach.call($('kcXem').querySelectorAll('.kcXemNut button'), function (b) { b.className = 'kcNut' + (b.getAttribute('data-m') === m ? '' : ' phu'); });
+    o.innerHTML = ds.length ? ds.map(function (i) { return '<div class="kcXemCT" id="kcCT' + i + '">' + htmlCau(i) + '</div>'; }).join('') : '<div class="kcXemCT">🎉 ' + (nhom() ? 'Nhóm' : 'Em') + ' không sai câu nào!</div>';
+  }
   function xemLaiCau(i) {
-    var q = Q[i], r = chosen[i], a = answers[i], o = $('kcXemCT'), h = '';
-    if (o.getAttribute('data-i') === String(i)) { o.innerHTML = ''; o.removeAttribute('data-i'); return; }
-    o.setAttribute('data-i', i);
-    h += '<b>Câu ' + (i + 1) + '.</b> ' + esc(q.q);
+    if ($('kcXemCT').getAttribute('data-m') !== 'tat') xemLaiDs('tat');
+    var c = $('kcCT' + i); if (!c) return;
+    c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.style.outline = '2px solid #8fa6ff'; setTimeout(function () { c.style.outline = ''; }, 1500);
+  }
+  function htmlCau(i) {
+    var q = Q[i], r = chosen[i], a = answers[i], h = '', bg = a === undefined ? '#555' : a >= q.max - 1e-9 ? '#3fae6b' : a > 0 ? '#c98b2b' : '#d9483b';
+    h += '<b><span style="display:inline-block;min-width:22px;text-align:center;border-radius:5px;color:#fff;background:' + bg + '">' + (i + 1) + '</span> ' + (a === undefined ? 'Chưa làm' : a >= q.max - 1e-9 ? 'Đúng' : a > 0 ? 'Đúng 1 phần' : 'Sai') + ' · ' + (a === undefined ? '0' : fmt(a)) + '/' + fmt(q.max) + 'đ</b><br>' + esc(q.q);
     if (q.t === 'mc') h += q.o.map(function (x, k) { var c = k === q.a ? 'd' : k === r ? 's' : ''; return '<div' + (c ? ' class="' + c + '"' : '') + '>' + 'ABCD'[k] + '. ' + esc(x) + (k === q.a ? ' ✓ đáp án' : k === r ? ' ✗ ' + (nhom() ? 'nhóm' : 'em') + ' chọn' : '') + '</div>'; }).join('');
     else if (q.t === 'tf') h += q.s.map(function (s, k) { var ch = r ? r[k] : undefined, dung = ch === s[1]; return '<div><b>' + 'abcd'[k] + ')</b> ' + esc(s[0]) + ' – đáp án <b>' + (s[1] ? 'Đúng' : 'Sai') + '</b>' + (ch === undefined ? '' : ', ' + (nhom() ? 'nhóm' : 'em') + ' chọn <span class="' + (dung ? 'd' : 's') + '">' + (ch ? 'Đúng' : 'Sai') + '</span>') + (s[2] ? '<small>' + esc(s[2]) + '</small>' : '') + '</div>'; }).join('');
     else h += '<div>' + (nhom() ? 'Nhóm' : 'Em') + ' ghi: <span class="' + (a >= q.max - 1e-9 ? 'd' : 's') + '">' + (r === undefined ? 'chưa làm' : esc(r)) + '</span> · đáp án <span class="d">' + esc(q.shown) + '</span></div>';
     if (q.e) h += '<small>💡 ' + esc(q.e) + '</small>';
-    o.innerHTML = '<div class="kcXemCT">' + h + '</div>';
+    return h;
   }
   function chuThuong(r, q) { return q.t === 'mc' ? 'chọn ' + 'ABCD'[r] : q.t === 'tf' ? 'chọn ' + r.map(function (v, j) { return 'abcd'[j] + (v ? 'Đ' : 'S'); }).join(' ') : 'ghi ' + r; }
   // Chi tiết từng câu gửi về sổ: [mã câu trong bộ, lựa chọn theo thứ tự gốc, điểm]
