@@ -180,7 +180,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 /* ---- Câu đúng/sai, trả lời ngắn, điểm lẻ ---- */
 .dot.part{background:#c98b2b;border-color:#c98b2b;color:#fff}
 .dot.done{background:#4f6bc4;border-color:#4f6bc4;color:#fff}.opt.chon{background:rgba(79,107,196,.3);border-color:#8fa6ff}
-#review li.xc{cursor:pointer}#review li.xc:hover{filter:brightness(1.15)}.revCT{flex-basis:100%;list-style:none;background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;text-align:left}.revCT .d{color:#7ee2a2;font-weight:700}.revCT .s{color:#ff9d93;font-weight:700}.revCT small{display:block;opacity:.8;margin-top:4px}
+#review li.xc{cursor:pointer}#review li.xc:hover{filter:brightness(1.15)}.revThe{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;margin:0 0 8px}.revThe .d{color:#7ee2a2;font-weight:700}.revThe .s{color:#ff9d93;font-weight:700}.revThe small{display:block;opacity:.8;margin-top:4px}
+.revCT{flex-basis:100%;list-style:none;border-radius:10px;padding:0;font-size:14px;line-height:1.5;text-align:left}.revCT .d{color:#7ee2a2;font-weight:700}.revCT .s{color:#ff9d93;font-weight:700}.revCT small{display:block;opacity:.8;margin-top:4px}
 .dot.sep{margin-left:7px}
 .hintq{font-size:calc(13px*var(--k));color:var(--ink-dim);margin:0 0 calc(8px*var(--k));line-height:1.4}
 .tfl{display:grid;gap:calc(6px*var(--k))}
@@ -295,11 +296,11 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
     <h2 id="endTitle">Xe đã về đích</h2>
     <div class="big" id="final">0/10 điểm</div>
     <dl class="result" id="resultBox"></dl>
-    <ul class="review" id="review"></ul>
     <p class="sendmsg" id="sendMsg" hidden></p>
     <p class="err" id="copyMsg" hidden></p>
     <p class="err" id="newConfirm" hidden>Kết quả chưa gửi được về sổ theo dõi. Hãy chụp màn hình bảng điểm này trước khi mở lượt chơi mới.</p>
     <div class="row"><button class="btn ghost" id="resendBtn" hidden>Gửi lại</button><button class="btn ghost" id="copyBtn">Sao chép kết quả</button><button class="btn" id="again">Lượt chơi mới</button></div>
+    <ul class="review" id="review"></ul>
   </div>
 </div>
 
@@ -948,16 +949,27 @@ function finish(why){
   card.hidden=true;showEnd();save();sendResult();
   state='leaving';
 }
-function xemLaiCau(i){
-  const Q=QUESTIONS[i],r=chosen[i],a=answers[i],o=$('revCT'),ai=nhom()?'nhóm':'em';
-  if(!o.hidden&&o.dataset.i===String(i)){o.hidden=true;return;}
-  o.dataset.i=i;o.hidden=false;
-  let h=`<b>Câu ${i+1}.</b> ${Q.q}`;
+function htmlCau(i){
+  const Q=QUESTIONS[i],r=chosen[i],a=answers[i],ai=nhom()?'nhóm':'em';
+  const bg=a===undefined?'#777':isFull(i,a)?'#3f9a5a':a>0?'#c98b2b':'#b8322a';
+  let h=`<b><span style="display:inline-block;min-width:22px;text-align:center;border-radius:5px;color:#fff;background:${bg}">${i+1}</span> ${a===undefined?'Chưa làm':isFull(i,a)?'Đúng':a>0?'Đúng 1 phần':'Sai'} · ${a===undefined?0:fmt(a)}/${fmt(Q.max)}đ</b><br>${Q.q}`;
   if(Q.t==='mc')h+=Q.o.map((x,k)=>{const c=k===Q.a?'d':k===r?'s':'';return `<div${c?` class="${c}"`:''}>${'ABCD'[k]}. ${x}${k===Q.a?' ✓ đáp án':k===r?' ✗ '+ai+' chọn':''}</div>`;}).join('');
   else if(Q.t==='tf')h+=Q.s.map((s,k)=>{const ch=r?r[k]:undefined;return `<div><b>${'abcd'[k]})</b> ${s[0]} – đáp án <b>${s[1]?'Đúng':'Sai'}</b>${ch===undefined?'':`, ${ai} chọn <span class="${ch===s[1]?'d':'s'}">${ch?'Đúng':'Sai'}</span>`}${s[2]?`<small>${s[2]}</small>`:''}</div>`;}).join('');
   else h+=`<div>${ai==='em'?'Em':'Nhóm'} ghi: <span class="${isFull(i,a)?'d':'s'}">${r===undefined?'chưa làm':esc(String(r))}</span> · đáp án <span class="d">${Q.shown}</span></div>`;
   if(Q.e)h+=`<small>💡 ${Q.e}</small>`;
-  o.innerHTML=h;
+  return h;
+}
+// Xem lại bài ngay trên màn hình kết quả: 'sai' = câu chưa đúng hết, 'tat' = mọi câu
+function xemLaiDs(m){
+  const o=$('revCT'),ds=QUESTIONS.map((q,i)=>i).filter(i=>m==='tat'||!isFull(i,answers[i]));
+  o.dataset.m=m;o.hidden=false;
+  document.querySelectorAll('#review .revNut button').forEach(b=>b.className='btn'+(b.dataset.m===m?'':' ghost'));
+  o.innerHTML=ds.length?ds.map(i=>`<div class="revThe" id="revC${i}">${htmlCau(i)}</div>`).join(''):`<div class="revThe">🎉 ${nhom()?'Nhóm':'Em'} không sai câu nào!</div>`;
+}
+function xemLaiCau(i){
+  if($('revCT').dataset.m!=='tat')xemLaiDs('tat');
+  const c=$('revC'+i);if(!c)return;
+  c.scrollIntoView({behavior:'smooth',block:'start'});c.style.outline='2px solid #e8b65e';setTimeout(()=>c.style.outline='',1500);
 }
 function showEnd(){
   setStatus('');hideFlightUI();$('minimap').hidden=true;$('lights').hidden=true;locked=false;$('lock').hidden=true;$('quit').hidden=true;$('timer').hidden=true;$('exitBtn').hidden=true;
@@ -973,8 +985,11 @@ function showEnd(){
   $('review').innerHTML=QUESTIONS.map((Q,i)=>{
     const a=answers[i],bg=a===undefined?'var(--bad)':isFull(i,a)?'var(--good)':a>0?'#c98b2b':'var(--seal)';
     const pt=a===undefined?'chưa làm':(isFull(i,a)?'đúng':a>0?'đúng 1 phần':'sai')+' · '+fmt(a)+'/'+fmt(Q.max)+'đ';
-    return `<li class="xc" data-i="${i}" role="button" tabindex="0"><i style="background:${bg}">${i+1}</i><span>${({mc:'TN',tf:'Đ/S',sa:'TLN'})[Q.t]}: ${pt}</span></li>`;}).join('')+'<li class="revCT" id="revCT" hidden></li>';
+    return `<li class="xc" data-i="${i}" role="button" tabindex="0"><i style="background:${bg}">${i+1}</i><span>${({mc:'TN',tf:'Đ/S',sa:'TLN'})[Q.t]}: ${pt}</span></li>`;}).join('')+
+    `<li class="revNut" style="flex-basis:100%;list-style:none;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn" data-m="sai">📖 Xem lại câu sai (${QUESTIONS.filter((q,i)=>!isFull(i,answers[i])).length})</button><button type="button" class="btn ghost" data-m="tat">Xem lại tất cả ${NQ} câu</button></li><li class="revCT" id="revCT" hidden></li>`;
+  document.querySelectorAll('#review .revNut button').forEach(b=>b.onclick=()=>xemLaiDs(b.dataset.m));
   $('review').querySelectorAll('li.xc').forEach(li=>{li.onclick=li.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault&&e.preventDefault();xemLaiCau(+li.dataset.i);};});
+  xemLaiDs('sai');
   $('end').hidden=false;$('copyMsg').hidden=true;
   answers.forEach((a,i)=>{if(a!==undefined&&towers[i]){towers[i].state=isFull(i,a)?'ok':a>0?'part':'no';drawFlag(towers[i],i);}});
   renderProgress();
