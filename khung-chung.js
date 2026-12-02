@@ -16,7 +16,7 @@
   'use strict';
   var NQ = 11, TF_PTS = [0, 0.3, 0.7, 1.2, 2];
   var TEN_PHAN = { mc: 'Trắc nghiệm', tf: 'Đúng – Sai', sa: 'Trả lời ngắn' };
-  var O = { ten: 'Trò chơi', tram: 'Trạm', luat: '' };
+  var O = { ten: 'Trò chơi', tram: 'Trạm', luat: '', anKetQua: true };   // anKetQua: chơi xong (nộp) mới hiện điểm, đúng/sai, đáp án
   var BO = null, KH = { kieu: 'CA NHAN', maKQ: '', tenKQ: '' }, Q = [], picks = null;
   var answers = [], chosen = [], cur = -1, player = null, sessionId = '', submitted = false;
   var startedAt = 0, endedAt = 0, deadline = 0, LIMIT = 5 * 60000, reason = '', leaves = 0, locked = false, cho = null, dangHoi = false;
@@ -68,9 +68,11 @@
 .kcTien{display:flex;gap:4px;align-items:center;background:var(--kcBg);border:1px solid var(--kcLine);border-radius:12px;padding:6px 8px}\
 .kcTien i{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);color:var(--kcMut)}\
 .kcTien i.sep{margin-left:6px}.kcTien i.cur{background:var(--kcGold);color:#222}.kcTien i.ok{background:var(--kcOk);color:#fff}.kcTien i.mot{background:#c98b2b;color:#fff}.kcTien i.sai{background:var(--kcBad);color:#fff}\
-.kcTien b{margin-left:6px;font-size:14px}\
-.kcGio{background:var(--kcBg);border:1px solid var(--kcLine);border-radius:12px;padding:8px 12px;font-weight:700;font-variant-numeric:tabular-nums}\
-.kcGio.it{background:var(--kcBad)}\
+.kcTien b{margin-left:6px;font-size:14px}.kcTien i.xong{background:#5b7bd5;color:#fff}.kcOpt.chon{background:rgba(91,123,213,.3);border-color:#8fa6ff}\
+#kcHet{align-items:flex-start}#kcHet>.kcTo{margin:auto 0}.kcXem li.kcXc{cursor:pointer}.kcXem li.kcXc:hover{background:rgba(255,255,255,.14)}.kcXemCT{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px;line-height:1.5;text-align:left}.kcXemCT .d{color:#7ee2a2;font-weight:700}.kcXemCT .s{color:#ff9d93;font-weight:700}.kcXemCT small{display:block;color:#b8c2c2;margin-top:4px}\
+.kcGio{background:#FFD43B;color:#1d1a10;border:2px solid #fff3b0;border-radius:14px;padding:8px 16px;font-weight:800;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 #b8901a,0 8px 18px rgba(0,0,0,.45);text-shadow:0 1px 0 rgba(255,255,255,.5)}\
+.kcGio.it{background:#E5383B;color:#fff;border-color:#ffb3b3;box-shadow:0 4px 0 #8c1c1e,0 8px 18px rgba(0,0,0,.45);text-shadow:none;animation:kcNhay 1s ease-in-out infinite}\
+@keyframes kcNhay{50%{transform:scale(1.08)}}\
 .kcTen{position:fixed;top:10px;left:10px;z-index:40;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}\
 .kcTen h1{margin:0;font-family:"Playfair Display",Georgia,serif;font-size:22px;text-shadow:0 2px 8px rgba(0,0,0,.6);color:#fff}\
 .kcTen h1 small{display:block;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;opacity:.85}\
@@ -118,6 +120,7 @@
         '<label for="kcSbd" class="kcCN" hidden>Số báo danh</label><div class="kcSbd kcCN" hidden><b id="kcTienTo">••••••</b><input id="kcSbd" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="__"></div>' +
         '<label for="kcNhom" class="kcNH" hidden>Nhóm</label><select id="kcNhom" class="kcNH" hidden><option value="">Chọn nhóm</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<option>Nhóm ' + n + '</option>'; }).join('') + '</select>' +
         '<label for="kcMa">Mã giáo viên</label><input id="kcMa" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Giáo viên nhập">' +
+        '<label for="kcMaLai" class="kcL2" hidden>🔑 Mã mở khóa – giáo viên cho chơi lần 2</label><input id="kcMaLai" class="kcL2" hidden type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Giáo viên nhập">' +
       '</div><p class="kcLoi" id="kcLoi" hidden></p><div class="kcHang"><button class="kcNut" id="kcDi" type="submit">Vào chơi</button></div></div></div></form></div>' +
       // the cau hoi
       '<div class="kcThe" id="kcThe" hidden role="dialog" aria-live="polite"></div>' +
@@ -128,8 +131,8 @@
       // thoat
       '<div class="kcLop" id="kcHoiThoat" hidden><div class="kcTo" style="max-width:440px"><h2>Thoát trò chơi?</h2><p>Bài chơi sẽ kết thúc và gửi điểm hiện có.</p><div class="kcHang"><button class="kcNut phu" id="kcKhong">Chơi tiếp</button><button class="kcNut" id="kcCo">Thoát và gửi điểm</button></div></div></div>' +
       // ket thuc
-      '<div class="kcLop" id="kcHet" hidden><div class="kcTo kcKq" style="max-width:620px"><h2 id="kcHetTieuDe">Hoàn thành</h2><div class="kcDiem" id="kcDiemCuoi"></div><dl id="kcBang"></dl><ul class="kcXem" id="kcXem"></ul>' +
-        '<p class="kcGui" id="kcGui" hidden></p><div class="kcHang"><button class="kcNut phu" id="kcGuiLai" hidden>Gửi lại</button><button class="kcNut" id="kcMoi">Lượt chơi mới</button></div></div></div>';
+      '<div class="kcLop" id="kcHet" hidden><div class="kcTo kcKq" style="max-width:620px"><h2 id="kcHetTieuDe">Hoàn thành</h2><div class="kcDiem" id="kcDiemCuoi"></div><dl id="kcBang"></dl>' +
+        '<p class="kcGui" id="kcGui" hidden></p><div class="kcHang"><button class="kcNut phu" id="kcGuiLai" hidden>Gửi lại</button><button class="kcNut" id="kcMoi">Lượt chơi mới</button></div><ul class="kcXem" id="kcXem"></ul></div></div>';
     document.body.appendChild(w);
   }
 
@@ -165,11 +168,12 @@
   function veTien() {
     var h = '';
     for (var i = 0; i < NQ; i++) {
-      var a = answers[i], c = a === undefined ? (i === cur && dangHoi ? 'cur' : '') : a >= Q[i].max - 1e-9 ? 'ok' : a > 0 ? 'mot' : 'sai';
+      var a = answers[i], c = a === undefined ? (i === cur && dangHoi ? 'cur' : '') : anDiem() ? 'xong' : a >= Q[i].max - 1e-9 ? 'ok' : a > 0 ? 'mot' : 'sai';
       h += '<i class="' + c + (i === 6 || i === 9 ? ' sep' : '') + '">' + (i + 1) + '</i>';
     }
-    $('kcTien').innerHTML = h + '<b>' + fmt(tong()) + ' điểm</b>';
+    $('kcTien').innerHTML = h + '<b>' + (anDiem() ? daLam() + '/' + NQ + ' câu' : fmt(tong()) + ' điểm') + '</b>';
   }
+  function anDiem() { return O.anKetQua && !reason; }   // đang chơi: giấu điểm, đúng/sai
   function tenNguoi() { return nhom() ? player.lop + ' · ' + player.group : player.name + ' · ' + player.lop; }
 
   /* ---------- lưu tạm ---------- */
@@ -224,6 +228,19 @@
     var q = Q[i], d = cham(q, r), du = d >= q.max - 1e-9, the = $('kcThe'), giai = '', giay = 7;
     answers[i] = d; chosen[i] = r; luu(); veTien();
     try { window.TC && TC.tienDo(baoCao()); } catch (e) {}
+    if (anDiem()) {   // chỉ ghi nhận lựa chọn, không cho biết đúng/sai
+      giay = 3;
+      if (q.t === 'mc') [].forEach.call(the.querySelectorAll('.kcOpt'), function (b) { b.disabled = true; if (+b.dataset.k === r) b.classList.add('chon'); });
+      else if (q.t === 'tf') { [].forEach.call(the.querySelectorAll('.nn button'), function (b) { b.disabled = true; }); $('kcTfHang').remove(); }
+      else { $('kcSaIn').disabled = true; $('kcChot').remove(); }
+      var cuoi0 = daLam() >= NQ;
+      $('kcSau').innerHTML = '<div class="kcGiai"><strong>Đã ghi đáp án.</strong> Điểm, câu đúng/sai và lời giải hiện khi ' + (nhom() ? 'nhóm' : 'em') + ' nộp bài (hết ' + NQ + ' ' + O.tram.toLowerCase() + ' hoặc hết giờ).</div><div class="kcHang"><span class="hint">Tự đóng sau <b id="kcCon">' + giay + '</b> giây</span><button class="kcNut" id="kcTiep">' + (cuoi0 ? 'Nộp bài, xem kết quả' : 'Chơi tiếp') + '</button></div>';
+      $('kcTiep').onclick = dongCau; $('kcTiep').focus({ preventScroll: true });
+      goi(O.ketQua, i, { an: true, daGhi: true });
+      clearInterval(thoiGianDoc); var con0 = giay;
+      thoiGianDoc = setInterval(function () { if (locked || !$('kcHoiThoat').hidden) return; con0--; var el = $('kcCon'); if (el) el.textContent = con0; if (con0 <= 0) dongCau(); }, 1000);
+      return;
+    }
     if (q.t === 'mc') {
       [].forEach.call(the.querySelectorAll('.kcOpt'), function (b) { b.disabled = true; var k = +b.dataset.k; if (k === q.a) b.classList.add('dung'); else if (k === r) b.classList.add('sai'); });
       giai = du ? '<strong>Chính xác! +0.5 điểm.</strong> ' : '<strong>Chưa đúng.</strong> Đáp án đúng là ' + 'ABCD'[q.a] + '. ';
@@ -253,7 +270,7 @@
     var i = cur, d = cho; cho = null; dangHoi = false;
     $('kcThe').hidden = true; veTien();
     var het = daLam() >= NQ;
-    d.ok({ i: i, diem: answers[i], max: Q[i].max, dungHet: answers[i] >= Q[i].max - 1e-9, het: het, tong: tong() });
+    d.ok(anDiem() ? { i: i, an: true, het: het } : { i: i, diem: answers[i], max: Q[i].max, dungHet: answers[i] >= Q[i].max - 1e-9, het: het, tong: tong() });
     if (het) { goi(O.veDich, 'done'); setTimeout(function () { ketThuc('done'); }, O.choVeDich || 1500); }
     else goi(O.tiepTuc, 'cau');
   }
@@ -279,9 +296,37 @@
       '<dt>Trắc nghiệm</dt><dd>' + fmt(phan('mc')) + '/3 điểm</dd><dt>Đúng – Sai</dt><dd>' + fmt(phan('tf')) + '/6 điểm</dd><dt>Trả lời ngắn</dt><dd>' + fmt(phan('sa')) + '/1 điểm</dd>';
     $('kcXem').innerHTML = Q.map(function (q, i) {
       var a = answers[i], bg = a === undefined ? '#555' : a >= q.max - 1e-9 ? '#3fae6b' : a > 0 ? '#c98b2b' : '#d9483b';
-      return '<li><i style="background:' + bg + '">' + (i + 1) + '</i>' + { mc: 'TN', tf: 'Đ/S', sa: 'TLN' }[q.t] + ': ' + (a === undefined ? 'chưa làm' : fmt(a) + '/' + fmt(q.max) + 'đ') + '</li>';
-    }).join('');
+      return '<li class="kcXc" data-i="' + i + '" role="button" tabindex="0" title="Bấm để xem lại câu này"><i style="background:' + bg + '">' + (i + 1) + '</i>' + { mc: 'TN', tf: 'Đ/S', sa: 'TLN' }[q.t] + ': ' + (a === undefined ? 'chưa làm' : a >= q.max - 1e-9 ? 'đúng' : a > 0 ? 'đúng 1 phần' : 'sai') + ' · ' + (a === undefined ? '0' : fmt(a)) + '/' + fmt(q.max) + 'đ</li>';
+    }).join('') + '<li class="kcXemNut" style="flex-basis:100%;background:none;padding:0;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' +
+      '<button type="button" class="kcNut" data-m="sai">📖 Xem lại câu sai (' + Q.filter(function (q, i) { return !(answers[i] >= q.max - 1e-9); }).length + ')</button>' +
+      '<button type="button" class="kcNut phu" data-m="tat">Xem lại tất cả ' + NQ + ' câu</button></li><li id="kcXemCT" style="flex-basis:100%;background:none;padding:0;display:block"></li>';
+    [].forEach.call($('kcXem').querySelectorAll('.kcXc'), function (li) {
+      li.onclick = li.onkeydown = function (e) { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; if (e.preventDefault) e.preventDefault(); xemLaiCau(+li.getAttribute('data-i')); };
+    });
+    [].forEach.call($('kcXem').querySelectorAll('.kcXemNut button'), function (b) { b.onclick = function () { xemLaiDs(b.getAttribute('data-m')); }; });
+    xemLaiDs('sai');   // mở sẵn phần xem lại câu sai ngay trên màn hình kết quả
     $('kcHet').hidden = false;
+  }
+  // Xem lại bài ngay trên màn hình kết quả: 'sai' = câu sai/chưa đúng hết, 'tat' = mọi câu
+  function xemLaiDs(m) {
+    var o = $('kcXemCT'), ds = Q.map(function (q, i) { return i; }).filter(function (i) { return m === 'tat' || !(answers[i] >= Q[i].max - 1e-9); });
+    o.setAttribute('data-m', m); o.removeAttribute('data-i');
+    [].forEach.call($('kcXem').querySelectorAll('.kcXemNut button'), function (b) { b.className = 'kcNut' + (b.getAttribute('data-m') === m ? '' : ' phu'); });
+    o.innerHTML = ds.length ? ds.map(function (i) { return '<div class="kcXemCT" id="kcCT' + i + '">' + htmlCau(i) + '</div>'; }).join('') : '<div class="kcXemCT">🎉 ' + (nhom() ? 'Nhóm' : 'Em') + ' không sai câu nào!</div>';
+  }
+  function xemLaiCau(i) {
+    if ($('kcXemCT').getAttribute('data-m') !== 'tat') xemLaiDs('tat');
+    var c = $('kcCT' + i); if (!c) return;
+    c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.style.outline = '2px solid #8fa6ff'; setTimeout(function () { c.style.outline = ''; }, 1500);
+  }
+  function htmlCau(i) {
+    var q = Q[i], r = chosen[i], a = answers[i], h = '', bg = a === undefined ? '#555' : a >= q.max - 1e-9 ? '#3fae6b' : a > 0 ? '#c98b2b' : '#d9483b';
+    h += '<b><span style="display:inline-block;min-width:22px;text-align:center;border-radius:5px;color:#fff;background:' + bg + '">' + (i + 1) + '</span> ' + (a === undefined ? 'Chưa làm' : a >= q.max - 1e-9 ? 'Đúng' : a > 0 ? 'Đúng 1 phần' : 'Sai') + ' · ' + (a === undefined ? '0' : fmt(a)) + '/' + fmt(q.max) + 'đ</b><br>' + esc(q.q);
+    if (q.t === 'mc') h += q.o.map(function (x, k) { var c = k === q.a ? 'd' : k === r ? 's' : ''; return '<div' + (c ? ' class="' + c + '"' : '') + '>' + 'ABCD'[k] + '. ' + esc(x) + (k === q.a ? ' ✓ đáp án' : k === r ? ' ✗ ' + (nhom() ? 'nhóm' : 'em') + ' chọn' : '') + '</div>'; }).join('');
+    else if (q.t === 'tf') h += q.s.map(function (s, k) { var ch = r ? r[k] : undefined, dung = ch === s[1]; return '<div><b>' + 'abcd'[k] + ')</b> ' + esc(s[0]) + ' – đáp án <b>' + (s[1] ? 'Đúng' : 'Sai') + '</b>' + (ch === undefined ? '' : ', ' + (nhom() ? 'nhóm' : 'em') + ' chọn <span class="' + (dung ? 'd' : 's') + '">' + (ch ? 'Đúng' : 'Sai') + '</span>') + (s[2] ? '<small>' + esc(s[2]) + '</small>' : '') + '</div>'; }).join('');
+    else h += '<div>' + (nhom() ? 'Nhóm' : 'Em') + ' ghi: <span class="' + (a >= q.max - 1e-9 ? 'd' : 's') + '">' + (r === undefined ? 'chưa làm' : esc(r)) + '</span> · đáp án <span class="d">' + esc(q.shown) + '</span></div>';
+    if (q.e) h += '<small>💡 ' + esc(q.e) + '</small>';
+    return h;
   }
   function chuThuong(r, q) { return q.t === 'mc' ? 'chọn ' + 'ABCD'[r] : q.t === 'tf' ? 'chọn ' + r.map(function (v, j) { return 'abcd'[j] + (v ? 'Đ' : 'S'); }).join(' ') : 'ghi ' + r; }
   // Chi tiết từng câu gửi về sổ: [mã câu trong bộ, lựa chọn theo thứ tự gốc, điểm]
@@ -315,7 +360,7 @@
     fetch(SHEET_URL, { method: 'POST', body: JSON.stringify(rp), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || 'lỗi'); submitted = true; luu(); hien(xong, 'ok'); })
-      .catch(function () { hien('Chưa gửi được kết quả' + (navigator.onLine === false ? ' (máy đang mất mạng)' : '') + '. Kiểm tra mạng rồi bấm Gửi lại.', 'bad', true); })
+      .catch(function (e) { var m = e && e.message && e.message !== 'lỗi' && !/fetch|network|load failed|json/i.test(e.message) ? e.message : ''; hien(m ? 'Chưa gửi được kết quả: ' + m : 'Chưa gửi được kết quả' + (navigator.onLine === false ? ' (máy đang mất mạng)' : '') + '. Kiểm tra mạng rồi bấm Gửi lại.', 'bad', true); })
       .then(function () { dangGui = false; });
   }
 
@@ -363,18 +408,20 @@
     loi.hidden = true; btn.disabled = true; btn.textContent = 'Đang kiểm tra mã…';
     var thuLai = function () { if (btn.disabled && /mã|đông/.test(btn.textContent)) btn.textContent = 'Máy chủ đông, đang thử lại…'; };
     window.addEventListener('tc-thu-lai', thuLai);
-    api(kieu === 'NHOM' ? { kind: 'login', code: ma, lop: lop, group: nh } : { kind: 'login', code: ma, lop: lop, name: ten, sbd: sbd }).then(function (r) {
+    var maLai = $('kcMaLai').hidden ? '' : $('kcMaLai').value.trim();
+    api(kieu === 'NHOM' ? { kind: 'login', code: ma, lop: lop, group: nh } : { kind: 'login', code: ma, lop: lop, name: ten, sbd: sbd, malai: maLai }).then(function (r) {
+      if (!r.ok && r.lan2) { [].forEach.call(document.querySelectorAll('.kcL2'), function (x) { x.hidden = false; }); $('kcMaLai').value = ''; }
       if (!r.ok) { if (r.error === 'code') { $('kcMa').value = ''; } throw { tb: r.error === 'code' ? 'Mã giáo viên không đúng.' : (r.error || 'Máy chủ từ chối đăng nhập.') }; }
       if (!r.boCau || !r.boCau.tn || r.boCau.tn.length < 6 || r.boCau.ds.length < 3 || r.boCau.tln.length < 2) throw { tb: 'Bộ câu giáo viên chọn chưa đủ câu cho một lượt chơi.' };
       if ((r.kieu === 'NHOM' ? 'NHOM' : 'CA NHAN') !== kieu) { CFG.kieu = r.kieu; hienKieu(); throw { tb: 'Giáo viên vừa đổi cách chơi. Em kiểm tra lại ô nhập rồi bấm Vào chơi.' }; }
-      $('kcMa').value = '';
+      $('kcMa').value = ''; $('kcMaLai').value = ''; [].forEach.call(document.querySelectorAll('.kcL2'), function (x) { x.hidden = true; });
       BO = r.boCau; KH = { kieu: kieu, maKQ: r.maKQ || r.matro, tenKQ: r.tenKQ || O.ten };
       LIMIT = (Number(r.minutes) || 5) * 60000;
       btn.textContent = 'Ở vạch xuất phát…';
       return (window.XuatPhat ? XuatPhat.cho(r, { ten: kieu === 'NHOM' ? nh + ' · Lớp ' + lop : ten + ' · Lớp ' + lop }) : Promise.resolve(null)).then(function (xp) {
         picks = bocCau(); dungCau(); answers = []; chosen = []; cur = -1; reason = ''; leaves = 0; submitted = false;
         sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        player = kieu === 'NHOM' ? { lop: lop, group: nh } : { lop: lop, name: ten, sbd: sbd };
+        player = kieu === 'NHOM' ? { lop: lop, group: nh } : { lop: lop, name: ten, sbd: r.sbd || sbd };   // lớp gộp: SBD thật do máy chủ tìm
         startedAt = xp ? xp.startAt : Date.now(); deadline = xp ? xp.endAt : startedAt + LIMIT;
         luu(); batDauChoi(false);
       });
@@ -449,7 +496,7 @@
     window.addEventListener('online', function () { if (reason && submitted !== true) guiKQ(); });
     setInterval(function () {
       if (!player || reason) return;
-      var con = deadline - Date.now(), el = $('kcGio'); el.textContent = 'Còn ' + mmss(con); el.classList.toggle('it', con < 60000);
+      var con = deadline - Date.now(), el = $('kcGio'); el.textContent = '⏱ ' + mmss(con); el.classList.toggle('it', con < 60000);
       if (con <= 0) ketThuc('timeout');
     }, 250);
     khoiPhuc();

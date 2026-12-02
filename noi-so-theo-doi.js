@@ -41,6 +41,15 @@
   }
   // Ma rieng cua may + ten hien o vach xuat phat (de giao vien thay ai da san sang)
   var MAY = '', TEN_VACH = '', SBD_VACH = '';
+  // Luc vao choi (gio may chu) + trang thai tro luc vao: gui kem ket qua de so ghi em vao dung gio / muon / truoc Xuat phat
+  var VAO = null;
+  try { VAO = JSON.parse(localStorage.getItem('tc_vao') || 'null'); } catch (e) {}
+  function luuVao() { try { localStorage.setItem('tc_vao', JSON.stringify(VAO)); } catch (e) {} }
+  function vaoKQ(rep) {
+    if (!VAO || !VAO.vao || !rep || !rep.startedAt) return undefined;
+    var lc = Number(VAO.lech) || 0;
+    return { vao: VAO.vao, tt: VAO.tt, xngv: VAO.xngv || 0, bd: Math.round(Number(rep.startedAt) + lc), kt: rep.endedAt ? Math.round(Number(rep.endedAt) + lc) : 0 };
+  }
   try { MAY = localStorage.getItem('tc_may') || ''; if (!MAY) { MAY = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('tc_may', MAY); } }
   catch (e) { MAY = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function luuLop(t) { try { if (t) localStorage.setItem(KL, t); } catch (e) {} }
@@ -81,14 +90,17 @@
       var l = timLop(tenLop, d.sbd);
       if (!l) return Promise.resolve({ ok: false, error: 'Chưa có sổ theo dõi của lớp ' + tenLop + '.' });
       var tGui = Date.now();
-      return guiSo(l.url, { action: 'tc_vao', matro: KHUNG ? '' : MATRO, khung: KHUNG, lop: tenLop, ma: String(d.code || '').trim(), may: MAY, ten: TEN_VACH, mahs: SBD_VACH }).then(function (r) {
+      return guiSo(l.url, { action: 'tc_vao', matro: KHUNG ? '' : MATRO, khung: KHUNG, lop: tenLop, ma: String(d.code || '').trim(), may: MAY, ten: TEN_VACH, mahs: SBD_VACH, malai: String(d.malai || '').trim() }).then(function (r) {
         if (chuaCapNhat(r)) return KHUNG ? { ok: false, error: 'Sổ theo dõi lớp chưa cập nhật bản có bộ câu trò chơi. Báo giáo viên.' } : duPhong(d, body);
         cheDoCu = false;
         var tNhan = Date.now();
         if (r && r.ok && KHUNG && r.matro) MATRO = r.matro;
+        if (r && r.ok && /^\d{8}$/.test(String(r.mahs || '')) && SBD_VACH) SBD_VACH = String(r.mahs);
+        if (r && r.ok) { var lc = r.bayGio ? r.bayGio - (tGui + tNhan) / 2 : 0; VAO = { vao: Math.round(tNhan + lc), tt: r.tt || 'MO', lech: lc, xngv: r.lan > 1 ? 1 : 0 }; luuVao(); }
+        if (r && !r.ok && (r.loi === 'lan2' || r.loi === 'malai')) return { ok: false, lan2: true, error: r.msg };
         if (r && r.ok) return { ok: true, minutes: r.phut, sheet: '', ticket: 'so-' + Date.now().toString(36), ten: r.ten,
           tt: r.tt || 'MO', xp: Number(r.xp) || 0, lech: r.bayGio ? r.bayGio - (tGui + tNhan) / 2 : 0, rtt: tNhan - tGui,
-          matro: r.matro, kieu: r.kieu, boCau: r.boCau, tenBo: r.tenBo, maKQ: r.maKQ, tenKQ: r.tenKQ };
+          matro: r.matro, kieu: r.kieu, boCau: r.boCau, sbd: /^\d{8}$/.test(String(r.mahs || '')) ? String(r.mahs) : '', tenBo: r.tenBo, maKQ: r.maKQ, tenKQ: r.tenKQ };
         return { ok: false, error: (r && r.msg) || 'Máy chủ từ chối đăng nhập.' };
       }, function () { return { ok: false, error: LOI_MANG }; });
     }
@@ -140,8 +152,10 @@
       var tGui = Date.now();
       return guiSo(l.url, { action: 'tc_tt', matro: MATRO, may: MAY, ten: TEN_VACH, mahs: SBD_VACH, lop: l.ten }).then(function (r) {
         if (chuaCapNhat(r)) return { ok: true, tt: 'MO', xp: 0 };
+        // máy chủ báo lỗi / bận (không có trạng thái): KHÔNG coi là "mở tự do" – để vạch xuất phát hỏi lại
+        if (!r || r.ok === false || ['MO', 'CHO', 'DONG'].indexOf(r.tt) < 0) throw new Error((r && r.msg) || 'Máy chủ chưa trả trạng thái');
         var tNhan = Date.now();
-        return { ok: true, tt: r.tt || 'MO', xp: Number(r.xp) || 0, phut: Number(r.phut) || 0,
+        return { ok: true, tt: r.tt, xp: Number(r.xp) || 0, phut: Number(r.phut) || 0,
           lech: r.bayGio ? r.bayGio - (tGui + tNhan) / 2 : 0, rtt: tNhan - tGui };
       });
     },
@@ -179,7 +193,9 @@
     var p = gocFetch(url, { method: 'POST', body: JSON.stringify(du) }).then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.ok) { try { localStorage.setItem(key, '1'); } catch (e) {} return { ok: true }; }
-        return { ok: false, msg: (j && j.msg) || 'Sổ lớp từ chối kết quả.' };
+        var m = (j && j.msg) || 'Sổ lớp từ chối kết quả.';
+        if (/khong co trong danh sach/i.test(m)) m = 'SBD ' + (du.mahs || '') + ' không có trong danh sách lớp. Em kiểm tra lại SBD (SBD thật của em), báo giáo viên rồi chơi lại.';
+        return { ok: false, msg: m };
       }, function () { return { ok: false, msg: LOI_MANG }; });
     window.__tcGui = p;
     return p;
@@ -189,16 +205,24 @@
     try {
       if (!rep) return;
       var sbd = String(rep.sbd || '').trim();
-      var lop = dsLop().filter(function (l) { return sbd.length === 8 && sbd.indexOf(l.tiento) === 0; })[0];
+      // gửi về sổ của LỚP EM CHỌN khi vào chơi (em học nhiều lớp: 12G01 + 12AFTER…); không rõ lớp thì theo tiền tố SBD
+      var lop = timLop(rep.lop || rep.cls || docLop(), '') || dsLop().filter(function (l) { return sbd.length === 8 && sbd.indexOf(l.tiento) === 0; })[0];
       if (!lop || !/^https:\/\//.test(lop.url)) { window.__tcGui = Promise.resolve({ ok: false, msg: 'Số báo danh ' + sbd + ' không thuộc lớp nào.' }); return; }
       var key = 'noiso_' + maTro + '_' + (rep.id || sbd + '_' + (rep.endedAt || rep.finishedAt || ''));
-      try { if (localStorage.getItem(key)) { window.__tcGui = Promise.resolve({ ok: true }); return; } } catch (e) {}
+      var chinh = dsLop().filter(function (l) { return sbd.length === 8 && sbd.indexOf(l.tiento) === 0 && /^https:\/\//.test(l.url); })[0];
+      if (chinh && chinh.url === lop.url) chinh = null;
+      var daGui = function (k) { try { return !!localStorage.getItem(k); } catch (e) { return false; } };
+      if (daGui(key) && (!chinh || daGui(key + '_chinh'))) { window.__tcGui = Promise.resolve({ ok: true }); return; }
       var dung = Number(rep.correct != null ? rep.correct : rep.score) || 0;
       var t = Number(tong) || ((Number(rep.correct) || 0) + (Number(rep.wrong) || 0) + (Number(rep.none) || 0)) || (rep.pattern ? rep.pattern.length : 0);
       var du = { loai: 'hoatdong', mahs: sbd, mahoatdong: maTro, cauhoi: tenTro,
         solanthu: rep.score != null ? rep.score : dung, dungsai: dung + '/' + t, thoigian: giay(rep) };
       if (Array.isArray(rep.ct)) { du.ct = rep.ct; du.bo = rep.bo || ''; du.maluot = rep.id || ''; du.lydo = rep.reason || ''; du.diem = rep.score; }
-      guiVaGhiNho(lop.url, du, key);
+      du.vao = vaoKQ(rep);
+      // em hoc nhieu lop (vd 12AFTER dung SBD lop chinh 12G01): ghi vao so lop dang choi VA so lop chinh
+      var p1 = daGui(key) ? Promise.resolve({ ok: true }) : guiVaGhiNho(lop.url, du, key);
+      if (chinh && !daGui(key + '_chinh')) guiVaGhiNho(chinh.url, du, key + '_chinh');
+      window.__tcGui = p1;
       try { window.TC.tienDo(rep, true); } catch (e) {}
     } catch (e) {}
   };
@@ -216,6 +240,7 @@
       var du = { loai: 'nhom', nhom: String(rep.group), matro: maTro, tentro: tenTro, diem: rep.score != null ? rep.score : dung,
         dungsai: dung + '/' + t, thoigian: giay(rep), maluot: rep.id || '' };
       if (Array.isArray(rep.ct)) { du.ct = rep.ct; du.bo = rep.bo || ''; du.lydo = rep.reason || ''; }
+      du.vao = vaoKQ(rep);
       guiVaGhiNho(lop.url, du, key);
     } catch (e) {}
   };
