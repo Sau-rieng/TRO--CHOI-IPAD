@@ -70,8 +70,9 @@
 .kcTien i.sep{margin-left:6px}.kcTien i.cur{background:var(--kcGold);color:#222}.kcTien i.ok{background:var(--kcOk);color:#fff}.kcTien i.mot{background:#c98b2b;color:#fff}.kcTien i.sai{background:var(--kcBad);color:#fff}\
 .kcTien b{margin-left:6px;font-size:14px}.kcTien i.xong{background:#5b7bd5;color:#fff}.kcOpt.chon{background:rgba(91,123,213,.3);border-color:#8fa6ff}\
 #kcHet{align-items:flex-start}#kcHet>.kcTo{margin:auto 0}.kcXem li.kcXc{cursor:pointer}.kcXem li.kcXc:hover{background:rgba(255,255,255,.14)}.kcXemCT{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-size:14px;line-height:1.5;text-align:left}.kcXemCT .d{color:#7ee2a2;font-weight:700}.kcXemCT .s{color:#ff9d93;font-weight:700}.kcXemCT small{display:block;color:#b8c2c2;margin-top:4px}\
-.kcGio{background:var(--kcBg);border:1px solid var(--kcLine);border-radius:12px;padding:8px 12px;font-weight:700;font-variant-numeric:tabular-nums}\
-.kcGio.it{background:var(--kcBad)}\
+.kcGio{background:#FFD43B;color:#1d1a10;border:2px solid #fff3b0;border-radius:14px;padding:8px 16px;font-weight:800;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 #b8901a,0 8px 18px rgba(0,0,0,.45);text-shadow:0 1px 0 rgba(255,255,255,.5)}\
+.kcGio.it{background:#E5383B;color:#fff;border-color:#ffb3b3;box-shadow:0 4px 0 #8c1c1e,0 8px 18px rgba(0,0,0,.45);text-shadow:none;animation:kcNhay 1s ease-in-out infinite}\
+@keyframes kcNhay{50%{transform:scale(1.08)}}\
 .kcTen{position:fixed;top:10px;left:10px;z-index:40;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}\
 .kcTen h1{margin:0;font-family:"Playfair Display",Georgia,serif;font-size:22px;text-shadow:0 2px 8px rgba(0,0,0,.6);color:#fff}\
 .kcTen h1 small{display:block;font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;opacity:.85}\
@@ -495,7 +496,7 @@
     window.addEventListener('online', function () { if (reason && submitted !== true) guiKQ(); });
     setInterval(function () {
       if (!player || reason) return;
-      var con = deadline - Date.now(), el = $('kcGio'); el.textContent = 'Còn ' + mmss(con); el.classList.toggle('it', con < 60000);
+      var con = deadline - Date.now(), el = $('kcGio'); el.textContent = '⏱ ' + mmss(con); el.classList.toggle('it', con < 60000);
       if (con <= 0) ketThuc('timeout');
     }, 250);
     khoiPhuc();
