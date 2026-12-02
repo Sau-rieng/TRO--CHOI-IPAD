@@ -45,7 +45,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #goiY{left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:9px 16px;font-size:14px;text-align:center;max-width:calc(100% - 28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #goiY b{color:var(--sol)}
 #loiNhan{left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:9px 16px;font-size:14px;text-align:center;max-width:calc(100% - 28px)}
-body.dangHoi #goiY,body.dangHoi #loiNhan,body.dangHoi #pad{display:none!important}
+body.dangHoi #goiY,body.dangHoi #loiNhan,body.dangHoi #pad,body.dangHoi #padTrai{display:none!important}
 #loiNhan b{color:var(--sol)} #loiNhan .ok{color:var(--ok)} #loiNhan .bad{color:var(--bad)}
 
 /* phím tắt (máy tính) */
@@ -59,7 +59,11 @@ body.dangHoi #goiY,body.dangHoi #loiNhan,body.dangHoi #pad{display:none!importan
 #pad button:active,#pad button.giu{background:rgba(255,181,71,.28);border-color:var(--sol)}
 #pad .nho{font-size:14px;color:var(--muted)}
 #pad .nhanh{grid-column:1/4;font-size:14px}
-@media (pointer:fine) and (min-width:821px){#pad{display:none!important}}
+@media (pointer:fine) and (min-width:821px){#pad,#padTrai{display:none!important}}
+#pad [data-k="down"]{grid-column:2}
+#padTrai{left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px) + 64px);padding:8px}
+#padTrai button{width:84px;height:84px;padding:0;font:600 30px var(--f-body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#padTrai button:active,#padTrai button.giu{background:rgba(255,190,80,.3);border-color:var(--sol)}
 @media (max-width:820px){#goiY{bottom:calc(196px + env(safe-area-inset-bottom,0px))}#loiNhan{bottom:calc(244px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:820px) and (max-height:520px){#goiY{left:12px;transform:none;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 220px)}#loiNhan{left:12px;transform:none;bottom:calc(62px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 220px)}}
 </style>
@@ -74,9 +78,10 @@ body.dangHoi #goiY,body.dangHoi #loiNhan,body.dangHoi #pad{display:none!importan
 <div class="hud" id="phim" hidden><span><kbd>↑</kbd><kbd>↓</kbd></span><span>bay tới / lùi</span><span><kbd>←</kbd><kbd>→</kbd></span><span>rẽ</span><span><kbd>Q</kbd><kbd>E</kbd></span><span>lên / xuống</span><span><kbd>Shift</kbd></span><span>tăng tốc</span><span><kbd>cuộn</kbd></span><span>gần / xa</span></div>
 <div class="hud" id="pad" hidden aria-label="Nút bay">
   <button class="nho" data-z="-1" aria-label="Lại gần">＋</button><button data-k="up" aria-label="Bay tới">▲</button><button class="nho" data-z="1" aria-label="Ra xa">－</button>
-  <button data-k="left" aria-label="Rẽ trái">◀</button><button data-k="down" aria-label="Lùi">▼</button><button data-k="right" aria-label="Rẽ phải">▶</button>
+  <button data-k="down" aria-label="Lùi">▼</button><button data-k="right" aria-label="Rẽ phải">▶</button>
   <button class="nhanh" data-k="boost" aria-label="Tăng tốc">⚡ Tăng tốc</button>
 </div>
+<div class="hud" id="padTrai" hidden aria-label="Rẽ trái"><button data-k="left" aria-label="Rẽ trái">◀</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -229,7 +234,7 @@ const UP=new THREE.Vector3(0,1,0),tmp=new THREE.Vector3(),pp=new THREE.Vector3()
 let yaw=0,chase=9;
 const keys={};
 const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'rise',KeyE:'sink',ShiftLeft:'boost',ShiftRight:'boost'};
-const clearKeys=()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('#pad .giu').forEach(b=>b.classList.remove('giu'))};
+const clearKeys=()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('#pad .giu,#padTrai .giu').forEach(b=>b.classList.remove('giu'))};
 const diChuyen=()=>mode==='play'&&chay&&!dangHoi;
 const wpos=(s,v)=>s.mesh.getWorldPosition(v);
 
@@ -282,7 +287,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{const a=KEYMAP[e.code];if(a)keys[a]=false});
 addEventListener('blur',clearKeys);
-$('pad').querySelectorAll('button[data-k]').forEach(b=>{
+document.querySelectorAll('#pad button[data-k],#padTrai button[data-k]').forEach(b=>{
   const k=b.dataset.k,on=e=>{e.preventDefault();if(diChuyen()){keys[k]=true;b.classList.add('giu')}},off=()=>{keys[k]=false;b.classList.remove('giu')};
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);
 });
@@ -403,7 +408,7 @@ KHUNG.khoiTao({
     // chơi tiếp sau khi tải lại trang: đứng cạnh trạm vừa làm xong; lượt mới: cạnh Trái Đất
     if(tramTiep>0)datCanh(STATIONS[tramTiep-1]);else datCanh({mesh:bodies[BI.earth].mesh,r:2});
     camSau();
-    $('pad').hidden=false;$('phim').hidden=false;veNhan();
+    $('pad').hidden=false;$('padTrai').hidden=false;$('phim').hidden=false;veNhan();
     if(tt.tiepTuc&&tramTiep)nhan(`Chơi tiếp: bay tới <b>Trạm ${tramTiep+1} · ${STATIONS[Math.min(tramTiep,10)].vi}</b>.`,6000);
     else nhan('Phi hành gia xuất phát từ Trái Đất. Bay tới <b>Trạm 1 · Mặt Trăng</b> ngay bên cạnh!',7000);
     renderer.domElement.focus&&renderer.domElement.focus({preventScroll:true});
@@ -417,7 +422,7 @@ KHUNG.khoiTao({
   },
   veDich(ly){
     mode='end';chay=false;dangHoi=false;hoiTram=null;clearKeys();document.body.classList.remove('dangHoi');
-    $('pad').hidden=true;$('phim').hidden=true;veNhan();
+    $('pad').hidden=true;$('padTrai').hidden=true;$('phim').hidden=true;veNhan();
     controls.enabled=true;controls.autoRotate=!reduce;controls.target.set(0,0,0);camera.position.set(0,70,125);
     nhan(ly==='done'?'🎉 Hoàn thành hành trình 11 trạm qua Hệ Mặt Trời!':'Chuyến bay kết thúc. Tàu đã quay về Trái Đất.',0);
   }

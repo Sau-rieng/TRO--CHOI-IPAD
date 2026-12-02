@@ -111,10 +111,10 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 .warn{border-left:3px solid var(--seal);padding:8px 10px;background:rgba(184,50,42,.16);border-radius:0 8px 8px 0;color:var(--ink)!important;font-size:13px}
 .rules{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 .rules span{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--gold)}
-.timer{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 11px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timer{background:#FFD43B;color:#1d1a10;border:2px solid #fff3b0;border-radius:14px;padding:8px 16px;font-weight:800;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 4px 0 #b8901a,0 8px 18px rgba(0,0,0,.45)}
 .exit{font:600 13px/1 var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px;cursor:pointer}
 .exit:hover{border-color:var(--seal)}.exit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.timer.low{background:var(--seal);border-color:var(--seal);color:#fff}
+.timer.low{background:#E5383B;border-color:#ffb3b3;color:#fff;box-shadow:0 4px 0 #8c1c1e,0 8px 18px rgba(0,0,0,.45);animation:nhayGio 1s ease-in-out infinite}@keyframes nhayGio{50%{transform:scale(1.08)}}
 .lock{background:rgba(15,14,22,.82);z-index:10}
 .lock .lockform input{font-size:22px;letter-spacing:.3em;text-align:center;margin-top:6px}
 .lockicon{width:46px;height:46px;border-radius:50%;background:var(--seal);display:grid;place-items:center;margin-bottom:10px}
@@ -1177,7 +1177,7 @@ $('quitYes').onclick=()=>finish('quit');
 setInterval(()=>{
   if(!player||reason)return;
   const rem=deadline-Date.now(),el=$('timer');
-  el.textContent='Còn '+mmss(rem);el.classList.toggle('low',rem<60000);
+  el.textContent='⏱ '+mmss(rem);el.classList.toggle('low',rem<60000);
   if(rem<=0)finish('timeout');
 },250);
 function restore(){

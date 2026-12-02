@@ -77,6 +77,7 @@ button{font:inherit}
 .lbl.st.wait{display:none}   /* trạm chưa tới lượt: chỉ thấy viên ngọc nhỏ, đỡ rối mắt */
 .lbl.st.ok b{background:var(--ok)} .lbl.st.part b{background:#c98b2b} .lbl.st.bad b{background:var(--bad)} .lbl.st.xong b{background:var(--muted)}
 .dpad[hidden],.rail[hidden]{display:none}
+.dpad.dpadL{right:auto;left:10px;bottom:58px;grid-template-columns:76px;grid-template-rows:76px}.dpadL .l{grid-area:1/1;font-size:28px}
 @media (max-width:820px){
   .mini{display:none}
   .bubble{bottom:168px;max-width:calc(100% - 80px)}
@@ -108,9 +109,10 @@ button{font:inherit}
     <div><div class="who">HDV THẢO</div><p id="say" aria-live="polite"></p></div>
   </div>
   <div class="dpad" id="dpad" aria-label="Phím di chuyển" hidden>
-    <button class="u" data-k="up" aria-label="Lên">▲</button><button class="l" data-k="left" aria-label="Trái">◀</button>
+    <button class="u" data-k="up" aria-label="Lên">▲</button>
     <button class="r" data-k="right" aria-label="Phải">▶</button><button class="d" data-k="down" aria-label="Xuống">▼</button>
   </div>
+  <div class="dpad dpadL" id="dpadL" aria-label="Sang trái" hidden><button class="l" data-k="left" aria-label="Trái">◀</button></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -685,7 +687,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{ const k=KEYMAP[e.code]; if(k) keys.delete(k); if(e.key==='Shift') keys.delete('fast'); });
 
-document.querySelectorAll('#dpad button').forEach(b=>{
+document.querySelectorAll('#dpad button,#dpadL button').forEach(b=>{
   const k=b.dataset.k, on=e=>{e.preventDefault(); if(!chay) return; keys.add(k); b.classList.add('held'); try{b.setPointerCapture(e.pointerId);}catch(_){} }, off=()=>{keys.delete(k); b.classList.remove('held');};
   b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('lostpointercapture',off);
 });
@@ -718,7 +720,7 @@ bView.onclick=()=>{ viewFar=!viewFar; bView.setAttribute('aria-pressed',viewFar)
 addEventListener('keydown',e=>{ if(!chay || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')) return; if(e.key==='+'||e.key==='='){document.getElementById('bIn').click();} else if(e.key==='-'){document.getElementById('bOut').click();} });
 const bN=document.getElementById('bNames'); bN.onclick=()=>{ const on=bN.getAttribute('aria-pressed')!=='true'; bN.setAttribute('aria-pressed',on); labelsEl.classList.toggle('nonames',!on); };
 function zoomHoi(){ if(!savedCam){ const off=camera.position.clone().sub(controls.target), L=off.length(); savedCam={len:L,elev:Math.asin(Math.min(1,off.y/L))}; } camTo(40,.36); }
-function huyPhim(){ keys.clear(); document.querySelectorAll('#dpad button.held').forEach(b=>b.classList.remove('held')); }
+function huyPhim(){ keys.clear(); document.querySelectorAll('#dpad button.held,#dpadL button.held').forEach(b=>b.classList.remove('held')); }
 
 /* resize */
 function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
@@ -846,7 +848,7 @@ KHUNG.khoiTao({
     const p=tramTiep?STATIONS[tramTiep-1]:null;
     if(p){ pos.set(p.x,0,p.z+4); yaw=Math.PI; } else { pos.set(-70,0,306); yaw=Math.PI; }
     pos.y=groundH(pos.x,pos.z); offTween=null; savedCam=null; viewFar=false; bView.setAttribute('aria-pressed','false'); camOff.set(0,105,78); placeCamera();
-    refreshPanel(); document.getElementById('dpad').hidden=false;
+    refreshPanel(); document.getElementById('dpad').hidden=false;document.getElementById('dpadL').hidden=false;
     chay=true; canvas.focus({preventScroll:true});
     if(tt.tiepTuc && tramTiep) nextHint(); else intro();
   },
@@ -858,7 +860,7 @@ KHUNG.khoiTao({
     say(kq.an?`Đã ghi đáp án trạm ${s.n}. Điểm xem khi nộp bài nhé.`:kq.dungHet?`Giỏi quá! Trạm ${s.n} trả lời đúng hết.`:kq.diem>0?`Trạm ${s.n} đúng một phần, cố lên nhé!`:`Trạm ${s.n} chưa đúng, xem giải thích rồi đi tiếp nhé.`,true);
   },
   veDich(ly){
-    chay=false; huyPhim(); document.getElementById('dpad').hidden=true; restoreCam();
+    chay=false; huyPhim(); document.getElementById('dpad').hidden=true;document.getElementById('dpadL').hidden=true; restoreCam();
     say(ly==='done'?'Hoàn thành chuyến tham quan 11 trạm Đại Nội! Cảm ơn bạn đã đi cùng Thảo.':'Chuyến tham quan kết thúc. Cảm ơn bạn đã đi cùng Thảo!',true);
     if(!viewFar){ viewFar=true; bView.setAttribute('aria-pressed','true'); zoomTo(360,true); }
   }
