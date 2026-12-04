@@ -50,11 +50,11 @@ body.dangHoi #goiY,body.dangHoi #loiNhan,body.dangHoi #pad,body.dangHoi #padTrai
 
 /* đồng hồ độ sâu (bên trái, giữa) */
 /* bản đồ nhỏ: 11 trạm (đã làm / trạm tiếp theo / chưa làm) + vị trí tàu ngầm; nền càng sẫm càng sâu */
-#banDo{left:12px;top:calc(118px + env(safe-area-inset-top,0px));padding:6px 6px 5px;text-align:center}
+#banDo{left:12px;top:150px;padding:6px 6px 5px;text-align:center}
 #banDo small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 #banDo canvas{display:block;width:106px;height:300px;border-radius:8px}
 #banDo .bdSau{font-size:12px;color:var(--muted);margin-top:3px} #banDo .bdSau b{color:var(--ink);font:700 14px var(--f-display)}
-@media (max-height:600px){#banDo{top:100px}#banDo canvas{width:58px;height:164px}#banDo small{display:none}}
+@media (max-height:600px){#banDo small{display:none}}
 
 /* phím tắt (máy tính) */
 #phim{left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:auto auto;gap:2px 8px;padding:8px 10px;color:var(--muted);font-size:11px;white-space:nowrap}
@@ -117,7 +117,7 @@ function dayY(x,z){
   if(Math.abs(x)>60)y+=(Math.abs(x)-60)*.35;
   return y+Math.sin(x*.13)*Math.sin(z*.11)*1.6+Math.sin(x*.37+z*.21)*.6+Math.sin(z*.05+x*.02)*1.2;
 }
-const BIEN={x:75,zMax:30,zMin:-395};
+const BIEN={x:40,zMax:24,zMin:-368,hanhLang:22};
 
 // ================= TIỆN ÍCH HÌNH =================
 function tex(draw,w=256,h=256){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
@@ -180,10 +180,10 @@ const dayMat=new THREE.MeshLambertMaterial({vertexColors:true,map:floorTex});
 dayMat.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;
   sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader='uniform float uT;varying vec3 vWp;\nfloat caus(vec2 p,float t){vec2 i=p;float c=1.;for(int n=0;n<3;n++){float tt=t*(1.-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1./length(vec2(p.x/(sin(i.x+tt)/.005),p.y/(cos(i.y+tt)/.005)));}c/=3.;c=1.17-pow(c,1.4);return pow(abs(c),8.);}\n'+
-    sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat fd=clamp(1.-(-vWp.y-12.)/40.,0.,1.);diffuseColor.rgb*=.86+.7*min(caus(vWp.xz*.28,uT*.45),1.2)*fd;')};
+    sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat fd=clamp(1.-(-vWp.y-12.)/40.,0.,1.);diffuseColor.rgb*=.9+.32*min(caus(vWp.xz*.28,uT*.45),1.)*fd;')};
 {
   const g=new THREE.PlaneGeometry(200,440,100,220);g.rotateX(-PI/2);g.translate(0,0,-180);
-  const P=g.attributes.position,c=new Float32Array(P.count*3),cs=new THREE.Color(0xe3cf9c),cm=new THREE.Color(0x8c8270),cd=new THREE.Color(0x2c3038),r=rnd(5);
+  const P=g.attributes.position,c=new Float32Array(P.count*3),cs=new THREE.Color(0xd2bd8c),cm=new THREE.Color(0x8c8270),cd=new THREE.Color(0x2c3038),r=rnd(5);
   for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),y=dayY(x,z);P.setY(i,y);
     const k=ss(-18,-90,y),n=.92+r()*.16;_C.copy(cs);
     // mảng màu: cát hồng, rêu xanh, sỏi sẫm ở vùng cạn → đáy sinh động hơn
@@ -444,9 +444,9 @@ const tren=(x,z,h)=>v3(x,dayY(x,z)+h,z);
  tram({id:'cangua',vi:'Cá ngựa',tt:'Ở loài cá ngựa, cá bố mang trứng trong túi ấp đến khi nở.',c:tren(8,-92,2.6),trig:4.5,ly:3,g,
   anim:t=>{a.anim(t);b.anim(t+1);a.g.position.y=Math.sin(t*1.2)*.25;b.g.position.y=-.6+Math.sin(t*1.4+1)*.2},chay:vongTron(1.2,.18)})}
 // 4 · Rùa biển
-{const r=rua();r.g.scale.setScalar(1.6);tram({id:'rua',vi:'Rùa biển',tt:'Rùa biển bơi hàng nghìn km rồi quay về đúng bãi biển nơi nó nở ra để đẻ trứng.',c:v3(-6,-9,-125),trig:5.5,ly:1.6,g:r.g,anim:r.anim,chay:vongTron(5,.22,.8)})}
+{const r=rua();r.g.scale.setScalar(1.6);tram({id:'rua',vi:'Rùa biển',tt:'Rùa biển bơi hàng nghìn km rồi quay về đúng bãi biển nơi nó nở ra để đẻ trứng.',c:v3(-6,-9,-125),trig:5.5,ly:1.6,g:r.g,anim:r.anim,chay:vongTron(3,.22,.8)})}
 // 5 · Cá đuối
-{const d=caDuoi();d.g.scale.setScalar(1.3);tram({id:'caduoi',vi:'Cá đuối',tt:'Cá đuối manta sải "cánh" tới 7 m, lướt nước như đang bay.',c:v3(10,-11,-158),trig:8,ly:1.6,g:d.g,anim:d.anim,chay:vongTron(7,.13,1.2)})}
+{const d=caDuoi();d.g.scale.setScalar(1.3);tram({id:'caduoi',vi:'Cá đuối',tt:'Cá đuối manta sải "cánh" tới 7 m, lướt nước như đang bay.',c:v3(10,-11,-158),trig:8,ly:1.6,g:d.g,anim:d.anim,chay:vongTron(4,.13,1.2)})}
 // 6 · Sứa (một con lớn + đàn sứa nhỏ)
 {const lon=sua(),g=grp(lon.g),nho=[];lon.g.scale.setScalar(1.4);const r=rnd(6);
  for(let k=0;k<8;k++){const s=sua(k%2?0x8fd8ff:0xff9fe0,k%2?0x1a5a8a:0x7a2a6a);const a=k*.8;s.g.position.set(Math.cos(a)*(3+r()*3),r()*4-2,Math.sin(a)*(3+r()*3));s.g.scale.setScalar(.35+r()*.3);s.ph=r()*9;g.add(s.g);nho.push(s)}
@@ -455,17 +455,18 @@ const tren=(x,z,h)=>v3(x,dayY(x,z)+h,z);
 // 7 · Cá heo (đàn 3 con)
 {const ds=[caHeo(),caHeo(),caHeo()],g=new THREE.Group(),off=[[0,0,0],[-2.2,.8,-2.4],[2.3,-.7,-1.8]];ds.forEach((d,i)=>{d.g.scale.setScalar(1.25);g.add(d.g)});
  tram({id:'caheo',vi:'Cá heo',tt:'Cá heo thở bằng phổi; chúng phải ngoi lên mặt nước để hít thở.',c:v3(6,-6,-220),trig:8,ly:2,g,
-  anim:t=>ds.forEach((d,i)=>{const ph=t*1.6+i*1.3;d.g.position.set(off[i][0],off[i][1]+Math.sin(ph)*.7,off[i][2]);d.g.rotation.x=-Math.cos(ph)*.28;d.anim(t+i)}),chay:vongTron(8,.24)})}
+  anim:t=>ds.forEach((d,i)=>{const ph=t*1.6+i*1.3;d.g.position.set(off[i][0],off[i][1]+Math.sin(ph)*.7,off[i][2]);d.g.rotation.x=-Math.cos(ph)*.28;d.anim(t+i)}),chay:vongTron(5,.24)})}
 // 8 · Cá mập
-{const m=caMap();m.g.scale.setScalar(1.2);tram({id:'camap',vi:'Cá mập',tt:'Cá mập thay răng suốt đời: một con có thể rụng và mọc lại hàng nghìn chiếc răng.',c:v3(-8,-22,-250),trig:8.5,ly:1.8,g:m.g,anim:m.anim,chay:vongTron(10,.3,1)})}
+{const m=caMap();m.g.scale.setScalar(1.2);tram({id:'camap',vi:'Cá mập',tt:'Cá mập thay răng suốt đời: một con có thể rụng và mọc lại hàng nghìn chiếc răng.',c:v3(-8,-22,-250),trig:8.5,ly:1.8,g:m.g,anim:m.anim,chay:vongTron(6,.25,1)})}
 // 9 · Cá voi xanh
-{const v=caVoi();tram({id:'cavoi',vi:'Cá voi xanh',tt:'Cá voi xanh là động vật lớn nhất từng sống trên Trái Đất, dài tới khoảng 30 m.',c:v3(10,-30,-282),trig:15,ly:3,g:v.g,anim:v.anim,chay:vongTron(12,.07,1.5)})}
+{const v=caVoi();tram({id:'cavoi',vi:'Cá voi xanh',tt:'Cá voi xanh là động vật lớn nhất từng sống trên Trái Đất, dài tới khoảng 30 m.',c:v3(10,-30,-282),trig:15,ly:3,g:v.g,anim:v.anim,chay:vongTron(7,.07,1.5)})}
 // 10 · Mực khổng lồ
 {const m=muc();m.g.scale.setScalar(1.3);tram({id:'muc',vi:'Mực khổng lồ',tt:'Mực khổng lồ có mắt to cỡ quả bóng đá, lớn nhất trong thế giới động vật.',c:v3(-6,-55,-318),trig:8,ly:1.6,g:m.g,anim:m.anim,
-  chay:(o,t)=>{vongTron(6,.15,1.2)(o,t);o.g.rotation.y+=PI}})}
+  chay:(o,t)=>{vongTron(3,.15,1.2)(o,t);o.g.rotation.y+=PI}})}
 // 11 · Cá cần câu (vực thẳm)
 {const c=caCanCau();c.g.scale.setScalar(1.5);tram({id:'cacancau',vi:'Cá cần câu',tt:'Cá cần câu sống ở vực thẳm tối đen, dùng "đèn" phát sáng trên đầu để dụ mồi.',c:v3(4,-80,-352),trig:6.5,ly:3.2,g:c.g,anim:c.anim,chay:vongTron(3,.12,.8)})}
 const labelsEl=$('labels');
+const DUONG=[[0,20]].concat(T.map(s=>[s.c.x,s.c.z]),[[4,-366]]);   // đường đi qua 11 trạm (giới hạn hành lang)
 T.forEach(s=>{s.el=document.createElement('div');s.el.className='nhan cho';labelsEl.appendChild(s.el)});
 T.forEach(s=>s.chay(s,0));
 
@@ -552,7 +553,10 @@ const botTau=(()=>{const n=60,p=new Float32Array(n*3).fill(9999),g=new THREE.Buf
 
 // ================= TRẠNG THÁI =================
 // mode: 'intro' (chưa vào chơi) · 'play' (đang chơi) · 'end' (về đích)
-let mode='intro',chay=false,dangHoi=false,tramTiep=0,hoiTram=null,lockOffset=null;
+let mode='intro',chay=false,dangHoi=false,soXong=0,thuTu=[],ganNhat=null,hoiTram=null,lockOffset=null;   // thuTu[k] = chỉ số sinh vật đã hỏi câu k
+// chọn sinh vật nào trước cũng được: trạm "gần nhất" = sinh vật ❓ chưa làm ở gần tàu nhất
+const chuaLam=()=>T.filter(s=>s.cau==null);
+function timGan(){let best=null,bd=1e9;chuaLam().forEach(s=>{const d=sub.position.distanceTo(s.g.position)-s.trig;if(d<bd){bd=d;best=s}});return best}
 const UP=v3(0,1,0),tmp=v3(0,0,0),pp=v3(0,0,0),vel=v3(0,0,0);
 let yaw=PI,chase=8;
 const keys={};
@@ -562,37 +566,39 @@ const diChuyen=()=>mode==='play'&&chay&&!dangHoi;
 const sauM=y=>Math.max(0,Math.round(-y));
 
 function datCanh(){   // đặt tàu: lượt mới ở gần mặt nước; chơi tiếp ở cạnh trạm vừa làm, quay mũi về trạm tiếp theo
-  if(tramTiep===0){sub.position.set(0,-7,14)}
-  else{const a=T[tramTiep-1],b=T[Math.min(tramTiep,10)];tmp.copy(b.g.position).sub(a.g.position).setY(0);if(tmp.lengthSq()<1e-4)tmp.set(0,0,-1);tmp.normalize();
+  const cuoi=soXong?T[thuTu[soXong-1]]:null;
+  if(!cuoi){sub.position.set(0,-7,14)}
+  else{const a=cuoi;sub.position.copy(a.g.position);const b=timGan()||a;tmp.copy(b.g.position).sub(a.g.position).setY(0);if(tmp.lengthSq()<1e-4)tmp.set(0,0,-1);tmp.normalize();
     sub.position.copy(a.g.position).addScaledVector(tmp,a.trig+3);sub.position.y=Math.max(dayY(sub.position.x,sub.position.z)+2,Math.min(-3,a.g.position.y))}
-  const t=T[Math.min(tramTiep,10)];tmp.copy(t.g.position).sub(sub.position);yaw=Math.atan2(tmp.x,tmp.z);
+  ganNhat=timGan();const t=ganNhat||T[0];tmp.copy(t.g.position).sub(sub.position);yaw=Math.atan2(tmp.x,tmp.z);
   vel.set(0,0,0);sub.rotation.set(0,yaw,0);subM.rotation.set(0,0,0);
 }
 function camSau(){camera.position.copy(sub.position).add(v3(-Math.sin(yaw)*chase,chase*.4,-Math.cos(yaw)*chase));camera.lookAt(sub.position)}
 
 // ---------- nhãn + lời nhắn ----------
 function veNhan(){
-  T.forEach((s,i)=>{const tiep=mode==='play'&&i===tramTiep;s.el.className='nhan '+(s.status||(tiep?'tiep':'cho'));s.el._m=null});
+  T.forEach(s=>{const tiep=mode==='play'&&s===ganNhat;s.el.className='nhan '+(s.status||(tiep?'tiep':'cho'));s.el._m=null});
   const g=$('goiY');
-  if(mode==='play'&&tramTiep<T.length){const s=T[tramTiep];g.innerHTML=`🐠 Trạm tiếp theo: <b>${s.n} · ${s.vi}</b> <span id="conCach">–</span>`;g.hidden=false}
+  if(mode==='play'&&ganNhat){g.innerHTML=`🐠 Sinh vật ❓ nào cũng được · đã xong ${soXong}/${T.length} · gần nhất: <b>${ganNhat.vi}</b> <span id="conCach">–</span>`;g.hidden=false}
   else g.hidden=true;
 }
 let nhanT=null;
 function nhan(html,ms=4500){const el=$('loiNhan');el.innerHTML=html;el.hidden=false;clearTimeout(nhanT);if(ms)nhanT=setTimeout(()=>el.hidden=true,ms)}
 const MAU='khung-daiduong-mau';   // chỉ để tô lại màu các trạm đã làm khi tải lại trang
-function luuMau(){try{localStorage.setItem(MAU,JSON.stringify(T.map(s=>s.status)))}catch(_){}}
-function docMau(){try{return JSON.parse(localStorage.getItem(MAU)||'null')||[]}catch(_){return[]}}
+function luuMau(){try{localStorage.setItem(MAU,JSON.stringify({st:T.map(s=>s.status),tt:thuTu}))}catch(_){}}
+function docMau(){try{const m=JSON.parse(localStorage.getItem(MAU)||'null');if(Array.isArray(m))return{st:m,tt:m.map((_,i)=>i)};return m&&Array.isArray(m.st)?m:{st:[],tt:[]}}catch(_){return{st:[],tt:[]}}}
 
 // ---------- tới trạm → hỏi câu (khung lo câu hỏi, chấm điểm, kết quả) ----------
 function toiTram(s){
   if(dangHoi)return;dangHoi=true;hoiTram=s;clearKeys();vel.set(0,0,0);document.body.classList.add('dangHoi');
   lockOffset=sub.position.clone().sub(s.g.position);if(lockOffset.lengthSq()<1e-4)lockOffset.set(0,0,1);lockOffset.setLength(s.trig*.85);
-  nhan(`Đã tới <b>Trạm ${s.n} · ${s.vi}</b>. ${s.tt}`,6000);
+  nhan(`Đã tới <b>${s.vi}</b>. ${s.tt}`,6000);
+  const k=KHUNG.daLam();if(s.cau==null&&k<T.length){s.cau=k;thuTu[k]=T.indexOf(s)}   // sinh vật này nhận câu thứ k
   KHUNG.hoiCau().then(kq=>{
     dangHoi=false;hoiTram=null;lockOffset=null;document.body.classList.remove('dangHoi');
-    if(!T[kq.i].status)T[kq.i].status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';
-    tramTiep=Math.max(tramTiep,kq.i+1);luuMau();veNhan();
-    if(!kq.het&&tramTiep<T.length){const n=T[tramTiep];nhan(`Lái tiếp tới <b>Trạm ${n.n} · ${n.vi}</b> – tìm biển ❓ màu vàng${n.c.y<sub.position.y-6?', nhớ <b>lặn xuống</b> sâu hơn':''}.`,5000)}
+    if(!s.status)s.status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';
+    soXong=Math.max(soXong,kq.i+1);ganNhat=timGan();luuMau();veNhan();
+    if(!kq.het&&ganNhat)nhan(`Chọn sinh vật ❓ tiếp theo tùy ý. Gần nhất: <b>${ganNhat.vi}</b>${ganNhat.c.y<sub.position.y-6?' – nhớ <b>lặn xuống</b>':''}.`,5000);
   },()=>{dangHoi=false;hoiTram=null;lockOffset=null;document.body.classList.remove('dangHoi')});
 }
 
@@ -615,12 +621,16 @@ renderer.domElement.addEventListener('wheel',e=>{if(mode==='play'){e.preventDefa
  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,e);if(pts.size===2){const[a,b]=[...pts.values()];d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}});
  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);if(pts.size===2&&mode==='play'){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(d0>0){zoom(d0/d);d0=d}}});
  const up=e=>{pts.delete(e.pointerId);d0=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);}
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function datBanDo(){   // bản đồ nằm dưới nút Thoát (không che nút), cao vừa chỗ trống bên trái
+  const bd=$('banDo'),ten=document.querySelector('.kcTen'),day=ten?ten.getBoundingClientRect().bottom:110,top=Math.round(day+14);
+  bd.style.top=top+'px';const h=Math.max(110,Math.min(300,innerHeight-top-170-30)),cv=$('bdCv');cv.style.height=h+'px';cv.style.width=Math.round(h*.353)+'px';
+}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);datBanDo()}
 addEventListener('resize',resize);
 
 // ================= VÒNG LẶP =================
 const clock=new THREE.Clock(),proj=v3(0,0,0),camWant=v3(0,0,0),lookAtV=v3(0,0,0);
-let bdT=0,time=0,camGoc=0,fpsN=0,fpsT=0,veLech=false,botT=0;
+let ganT=0,vanT=0,bdT=0,time=0,camGoc=0,fpsN=0,fpsT=0,veLech=false,botT=0;
 function datNhan(el,v,y,chiTrongMan){
   proj.copy(v);proj.y+=y;proj.project(camera);
   let x=proj.x,yy=proj.y;const behind=proj.z>1;if(behind){x=-x;yy=-yy}
@@ -636,15 +646,15 @@ function datNhan(el,v,y,chiTrongMan){
 const BW=184,BH=520,bdX=x=>(x+75)/150*BW,bdY=z=>(z+395)/425*BH,bdG=$('bdCv').getContext('2d');
 const bdNen=(()=>{const c=document.createElement('canvas');c.width=BW;c.height=BH;const g=c.getContext('2d'),a=new THREE.Color(0x8fe0ee),b=new THREE.Color(0x0a3a62),d=new THREE.Color(0x050c1c);
   for(let py=0;py<BH;py+=4)for(let px=0;px<BW;px+=4){const x=-75+px/BW*150,z=-395+py/BH*425,y=dayY(x,z),k=ss(-16,-92,y);_C.copy(a).lerp(b,Math.min(1,k*1.6)).lerp(d,Math.max(0,k*1.6-.6)/1);g.fillStyle='#'+_C.getHexString();g.fillRect(px,py,4,4)}
-  g.setLineDash([6,6]);g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.45)';g.beginPath();g.moveTo(bdX(0),bdY(14));T.forEach(s=>g.lineTo(bdX(s.c.x),bdY(s.c.z)));g.stroke();
-  g.setLineDash([]);g.font='600 15px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';g.fillText('Xuất phát',bdX(0),BH-8);g.fillText('Vực thẳm',BW/2,16);return c})();
+  g.lineCap=g.lineJoin='round';g.lineWidth=BIEN.hanhLang*2/150*BW;g.strokeStyle='rgba(255,255,255,.16)';g.beginPath();DUONG.forEach((d,i)=>i?g.lineTo(bdX(d[0]),bdY(d[1])):g.moveTo(bdX(d[0]),bdY(d[1])));g.stroke();   // vùng được đi
+    g.setLineDash([]);g.font='600 15px system-ui,sans-serif';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';g.fillText('Xuất phát',bdX(0),BH-8);g.fillText('Vực thẳm',BW/2,16);return c})();
 const BD_MAU={ok:'#5fd18b',part:'#e0a33a',bad:'#ff7d73',xong:'#7f97a3'};
 function veBanDo(){
   const g=bdG;g.drawImage(bdNen,0,0);g.textAlign='center';g.textBaseline='middle';
-  T.forEach((s,i)=>{const x=bdX(s.g.position.x),y=bdY(s.g.position.z),tiep=i===tramTiep&&mode==='play';
+  T.forEach((s,i)=>{const x=bdX(s.g.position.x),y=bdY(s.g.position.z),tiep=s===ganNhat&&mode==='play';
     if(tiep){g.beginPath();g.arc(x,y,20+Math.sin(time*5)*4,0,7);g.strokeStyle='rgba(255,196,77,.8)';g.lineWidth=4;g.stroke()}
     g.beginPath();g.arc(x,y,tiep?15:13,0,7);g.fillStyle=s.status?BD_MAU[s.status]:tiep?'#ffc44d':'rgba(232,246,251,.92)';g.fill();g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.45)';g.stroke();
-    g.fillStyle=s.status?'#fff':'#0b3550';g.font='800 '+(s.status?16:15)+'px system-ui,sans-serif';g.fillText(s.status?'✓':String(s.n),x,y+1)});
+    g.fillStyle=s.status?'#fff':'#0b3550';g.font='800 '+(s.status?16:15)+'px system-ui,sans-serif';g.fillText(s.status?'✓':'?',x,y+1)});
   // tàu ngầm: tam giác vàng chỉ hướng mũi tàu
   const x=bdX(sub.position.x),y=bdY(sub.position.z),dx=Math.sin(yaw),dy=Math.cos(yaw);
   g.beginPath();g.moveTo(x+dx*14,y+dy*14);g.lineTo(x-dx*8-dy*8,y-dy*8+dx*8);g.lineTo(x-dx*8+dy*8,y-dy*8-dx*8);g.closePath();g.fillStyle='#ffd23a';g.fill();g.lineWidth=2.5;g.strokeStyle='#1d1100';g.stroke();
@@ -664,7 +674,7 @@ function tick(){
   if(dong){veDan(time);veLon(time);veBot(dt,time)}
   T.forEach(s=>{if(dong)s.lt+=dt;const gan=camera.position.distanceTo(s.g.position)<110;s.g.visible=gan;if(gan){s.chay(s,s.lt);s.anim(dong?time:time*.3+s.lt,dong)}
     // biển hỏi "?" nổi trên đầu sinh vật trạm
-    const tiep=mode==='play'&&s.n-1===tramTiep;veHuy(s,s.status||(tiep?'tiep':'cho'));
+    const tiep=mode==='play'&&(s===ganNhat||s===hoiTram);veHuy(s,s.status||(tiep?'tiep':'cho'));
     const k=tiep?3.2*(1+(reduce?0:Math.sin(time*4)*.1)):2.2;s.huy.scale.set(k,k,1);s.huyQ.scale.set(k*2.4,k*2.4,1);s.huyQ.visible=!s.status;s.huyQ.material.opacity=tiep?.9:.45;
     s.huy.position.copy(s.g.position);s.huy.position.y+=s.ly*(s.g.scale.x||1)+2.7+(reduce?0:Math.sin(time*2+s.n)*.25);s.huyQ.position.copy(s.huy.position)});
   TU_DO.forEach(a=>{if(dong)a.lt+=dt;const gan=camera.position.distanceTo(a.g.position)<95;a.g.visible=gan;if(gan){a.chay(a,a.lt);a.anim(dong?time+a.lt:time*.3+a.lt,dong)}});
@@ -676,6 +686,10 @@ function tick(){
     const fwd=v3(Math.sin(yaw),0,Math.cos(yaw)),acc=keys.boost?40:18;
     if(keys.up){vel.addScaledVector(fwd,acc*dt);thrust=1}
     if(keys.down){vel.addScaledVector(fwd,-acc*.6*dt);thrust=1}
+    // trợ giúp: gần trạm tiếp theo (trong 40 m) mà không bấm Nổi/Lặn thì tàu tự nổi/lặn về độ sâu của trạm
+    if(ganNhat&&!keys.rise&&!keys.sink){const q=ganNhat.g.position;if(Math.hypot(sub.position.x-q.x,sub.position.z-q.z)<45){vel.y+=Math.max(-1,Math.min(1,(q.y-sub.position.y)/5))*9*dt}}
+    // nam châm: khi đã khá gần sinh vật ❓, tàu tự hút về phía nó (không phải chỉnh lui tới)
+    if(ganNhat){const q=ganNhat.g.position;tmp.set(q.x-sub.position.x,0,q.z-sub.position.z);const d=tmp.length();if(d<ganNhat.trig+18&&d>.5){vel.addScaledVector(tmp.normalize(),14*dt)}}
     if(keys.rise)vel.y+=16*dt;
     if(keys.sink)vel.y-=16*dt;
     vel.multiplyScalar(Math.exp(-1.5*dt));vel.y*=Math.exp(-1.2*dt);
@@ -683,8 +697,12 @@ function tick(){
     vel.y=Math.max(-9,Math.min(9,vel.y));
     sub.position.addScaledVector(vel,dt);
     const p=sub.position;p.x=Math.max(-BIEN.x,Math.min(BIEN.x,p.x));p.z=Math.max(BIEN.zMin,Math.min(BIEN.zMax,p.z));
+    {let bx=0,bz=0,bd=1e9;for(let i=0;i<DUONG.length-1;i++){const a=DUONG[i],b=DUONG[i+1],ux=b[0]-a[0],uz=b[1]-a[1],L=ux*ux+uz*uz,t=Math.max(0,Math.min(1,((p.x-a[0])*ux+(p.z-a[1])*uz)/L)),cx=a[0]+ux*t,cz=a[1]+uz*t,d=Math.hypot(p.x-cx,p.z-cz);if(d<bd){bd=d;bx=cx;bz=cz}}
+     if(bd>BIEN.hanhLang){const k=BIEN.hanhLang/bd;p.x=bx+(p.x-bx)*k;p.z=bz+(p.z-bz)*k;vel.x*=.5;vel.z*=.5;if(!vanT){vanT=1;nhan('Tàu chỉ đi trong vùng các trạm. Xem <b>bản đồ</b> bên trái để quay lại đường đi.',3500)}}else vanT=0}
     const san=dayY(p.x,p.z)+1.1;if(p.y<san){p.y=san;if(vel.y<0)vel.y=0}if(p.y>-1.6){p.y=-1.6;if(vel.y>0)vel.y=0}
-    if(tramTiep<T.length){const s=T[tramTiep];if(p.distanceTo(s.g.position)<s.trig)toiTram(s)}
+    if(!dangHoi)for(const s of T){if(s.cau!=null)continue;const q=s.g.position,ngang=Math.hypot(p.x-q.x,p.z-q.z),doc=Math.abs(p.y-q.y);   // vùng chạm rất rộng
+      if(p.distanceTo(q)<s.trig+6||(ngang<s.trig+8&&doc<s.trig+14)){toiTram(s);break}}
+    ganT+=dt;if(ganT>.4){ganT=0;const g=timGan();if(g!==ganNhat){ganNhat=g;veNhan()}}
     sub.rotation.set(0,yaw,0);
     subM.rotation.x+=(-vel.y*.05-subM.rotation.x)*Math.min(1,dt*4);
     subM.rotation.z+=(turn*-.25-subM.rotation.z)*Math.min(1,dt*4);
@@ -717,19 +735,19 @@ function tick(){
   tia.forEach(m=>m.rotation.y=Math.atan2(c.x-m.position.x,c.z-m.position.z));
   phatQuang.material.opacity=.65+.35*Math.sin(time*2.1);
 
-  if(mode==='play'&&tramTiep<T.length){const s=T[tramTiep];marker.visible=true;marker.position.copy(s.g.position);marker.scale.setScalar(s.trig*1.6*(1+(reduce?0:Math.sin(time*3)*.08)))}else marker.visible=false;
+  if(mode==='play'&&ganNhat){const s=ganNhat;marker.visible=true;marker.position.copy(s.g.position);marker.scale.setScalar(s.trig*1.6*(1+(reduce?0:Math.sin(time*3)*.08)))}else marker.visible=false;
   if(flash.visible){flashT+=dt;const k=flashT/.9;if(k>=1)flash.visible=false;else{flash.position.copy(flashS.g.position);flash.scale.setScalar(flashS.trig*(1+k*2.5));flash.material.opacity=1-k}}
 
   renderer.render(scene,camera);
 
   // nhãn: trạm tiếp theo luôn hiện (ra mép màn hình kèm mũi tên nếu khuất), các trạm khác chỉ hiện khi trong màn hình và ở gần
-  T.forEach((s,i)=>{const tiep=mode==='play'&&i===tramTiep;
+  T.forEach((s,i)=>{const tiep=mode==='play'&&s===ganNhat;
     if(!tiep&&camera.position.distanceTo(s.g.position)>70){s.el.hidden=true;return}
     datNhan(s.el,s.g.position,s.ly*(s.g.scale.x||1),!tiep);
-    const m=s.el.dataset.mui||'';if(s.el._m!==m){s.el._m=m;s.el.innerHTML=`${m?m+' ':''}<b>${s.n}</b>${s.vi}${s.status?' ✓':` <i>${sauM(s.c.y)} m</i>`}`}});
+    const m=s.el.dataset.mui||'';if(s.el._m!==m){s.el._m=m;s.el.innerHTML=`${m?m+' ':''}<b>${s.status?'✓':'?'}</b>${s.vi}${s.status?'':` <i>${sauM(s.c.y)} m</i>`}`}});
   if(mode==='play'){
     $('sauSo').textContent=sauM(sub.position.y)+' m';bdT+=dt;if(bdT>.1){bdT=0;veBanDo()}
-    if(tramTiep<T.length){const el=$('conCach');if(el){const s=T[tramTiep],kc=Math.max(0,sub.position.distanceTo(s.g.position)-s.trig),dy=s.g.position.y-sub.position.y;
+    if(ganNhat){const el=$('conCach');if(el){const s=ganNhat,kc=Math.max(0,sub.position.distanceTo(s.g.position)-s.trig),dy=s.g.position.y-sub.position.y;
       el.textContent=kc<1?'· tới nơi':`· còn ${Math.round(kc)} m${dy<-4?' · ⤓ lặn xuống':dy>4?' · ⤒ nổi lên':''}`}}
   }
 
@@ -739,31 +757,32 @@ function tick(){
 }
 veNhan();
 tick();
-window.__dd={T,sub,get tramTiep(){return tramTiep},toi(i){const s=T[i];sub.position.copy(s.g.position).add(v3(0,0,s.trig*.6))}};
+window.__dd={T,sub,get tramTiep(){return soXong},toi(i){const s=T[i];sub.position.copy(s.g.position).add(v3(0,0,s.trig*.6))}};
 
 /* ████████ NỐI VỚI KHUNG – GIỮ CẤU TRÚC, CHỈ ĐỔI NỘI DUNG CÁC HÀM ████████ */
 KHUNG.khoiTao({
   ten: 'Đại dương bao la',
   tram: 'Trạm',
-  luat: 'Biển có rất nhiều sinh vật đang bơi, nhưng chỉ 11 con có biển hỏi ❓ phát sáng trên đầu mới là trạm. Lái tàu ngầm mini lặn từ rạn san hô xuống vực thẳm, tìm lần lượt 11 trạm đó: ↑ chạy tới, ↓ lùi, ← → rẽ, Q nổi lên, E lặn xuống, giữ Shift để tăng tốc (iPad: dùng các nút ▲ ◀ ▶ ▼, Nổi, Lặn và ⚡ ở góc dưới bên phải). Trạm tiếp theo có biển ❓ màu vàng, vòng sáng và nhãn tên; lái lại gần để nhận câu hỏi.',
+  luat: 'Biển có rất nhiều sinh vật đang bơi, nhưng chỉ 11 con có biển hỏi ❓ phát sáng trên đầu mới là trạm. Lái tàu ngầm mini lặn từ rạn san hô xuống vực thẳm, tìm đủ 11 sinh vật đó, con nào trước cũng được: ↑ chạy tới, ↓ lùi, ← → rẽ, Q nổi lên, E lặn xuống, giữ Shift để tăng tốc (iPad: dùng các nút ▲ ◀ ▶ ▼, Nổi, Lặn và ⚡ ở góc dưới bên phải). Sinh vật ❓ gần nhất có biển màu vàng và vòng sáng; lái lại gần là nhận câu hỏi (tới gần tàu tự hút vào). Bản đồ bên trái cho biết con nào đã làm (✓).',
   batDau(tt){
-    tramTiep=Math.min(tt.daLam,T.length);
-    const mau=tt.tiepTuc?docMau():[];
-    T.forEach((s,i)=>{s.status=i<tramTiep?(mau[i]||'xong'):null});
+    soXong=Math.min(tt.daLam,T.length);
+    const m=tt.tiepTuc?docMau():{st:[],tt:[]};thuTu=[];
+    T.forEach(s=>{s.cau=null;s.status=null});
+    for(let k=0;k<soXong;k++){let idx=m.tt[k];if(idx==null||!T[idx]||T[idx].cau!=null)idx=T.findIndex(s=>s.cau==null);thuTu[k]=idx;T[idx].cau=k;T[idx].status=m.st[idx]||'xong'}
     if(!tt.tiepTuc)luuMau();
     mode='play';chay=true;dangHoi=false;hoiTram=null;lockOffset=null;chase=8;clearKeys();
     sub.visible=true;datCanh();camSau();
-    $('pad').hidden=false;$('padTrai').hidden=false;$('phim').hidden=false;$('banDo').hidden=false;veNhan();veBanDo();
-    if(tt.tiepTuc&&tramTiep)nhan(`Chơi tiếp: lái tới <b>Trạm ${tramTiep+1} · ${T[Math.min(tramTiep,10)].vi}</b>.`,6000);
-    else nhan('Tàu ngầm đã xuống nước! Biển đông sinh vật, chỉ con có biển <b>❓</b> mới là trạm. Lái tới <b>Trạm 1 · Cá hề · Hải quỳ</b> (biển ❓ màu vàng).',8000);
+    $('pad').hidden=false;$('padTrai').hidden=false;$('phim').hidden=false;$('banDo').hidden=false;datBanDo();setTimeout(datBanDo,300);veNhan();veBanDo();
+    if(tt.tiepTuc&&soXong)nhan(`Chơi tiếp: đã xong ${soXong}/${T.length}. Gần nhất: <b>${ganNhat?ganNhat.vi:''}</b>.`,6000);
+    else nhan('Tàu ngầm đã xuống nước! Chỉ sinh vật có biển <b>❓</b> mới là trạm, <b>con nào trước cũng được</b>. Gần nhất: <b>Cá hề · Hải quỳ</b> (biển ❓ màu vàng).',8000);
     renderer.domElement.focus&&renderer.domElement.focus({preventScroll:true});
   },
   tamDung(ly){chay=false;clearKeys();vel.set(0,0,0)},
   tiepTuc(ly){chay=true},
   ketQua(i,kq){
-    const s=T[i];s.status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';luuMau();veNhan();
+    const s=hoiTram||T[thuTu[i]];if(!s)return;s.status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';luuMau();veNhan();
     flashS=s;flashT=0;flash.visible=true;flash.material.color.set(kq.an?0x9fb4ff:kq.dungHet?0x7dffb0:kq.diem>0?0xffc860:0xff8a80);
-    nhan(kq.an?`Đã ghi đáp án trạm ${s.n}. Điểm xem khi nộp bài.`:kq.dungHet?`<span class="ok">Tuyệt vời!</span> Trạm ${s.n} đúng hết.`:kq.diem>0?`Trạm ${s.n} đúng một phần, cố lên!`:`<span class="bad">Trạm ${s.n} chưa đúng.</span> Đọc giải thích rồi lái tiếp nhé.`,5000);
+    nhan(kq.an?`Đã ghi đáp án ở ${s.vi}. Điểm xem khi nộp bài.`:kq.dungHet?`<span class="ok">Tuyệt vời!</span> ${s.vi}: đúng hết.`:kq.diem>0?`${s.vi}: đúng một phần, cố lên!`:`<span class="bad">${s.vi}: chưa đúng.</span> Đọc giải thích rồi lái tiếp nhé.`,5000);
   },
   veDich(ly){
     mode='end';chay=false;dangHoi=false;hoiTram=null;clearKeys();document.body.classList.remove('dangHoi');
