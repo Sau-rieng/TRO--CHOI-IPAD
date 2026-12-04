@@ -98,20 +98,20 @@ const $=id=>document.getElementById(id);
 
 // ================= THIÊN THỂ =================
 const DATA=[
- {id:'sun',vi:'Mặt Trời',r:6,dist:0,period:0},
- {id:'mercury',vi:'Sao Thủy',r:.5,dist:11,period:88,tilt:.03,colors:['#8a8580','#b8b2a8','#5e5a55']},
- {id:'venus',vi:'Sao Kim',r:.95,dist:15,period:225,tilt:3.1,colors:['#e8c98a','#d9a860','#f2dfb0']},
- {id:'earth',vi:'Trái Đất',r:1,dist:20,period:365,tilt:.41,earth:true},
- {id:'mars',vi:'Sao Hỏa',r:.7,dist:26,period:687,tilt:.44,colors:['#c1502e','#a8401f','#d97a4a']},
- {id:'ceres',vi:'Ceres',r:.45,dist:32.5,period:1680,tilt:.07,colors:['#77726c','#9a948c','#55514c']},
- {id:'jupiter',vi:'Sao Mộc',r:3.2,dist:40,period:4333,tilt:.05,bands:['#d8b48a','#b07a52','#efd9b8','#9c6a48','#e5c49c']},
- {id:'saturn',vi:'Sao Thổ',r:2.7,dist:55,period:10759,tilt:.47,rings:true,bands:['#e8d4a2','#cfb07a','#f2e4c0','#b89a68']},
- {id:'uranus',vi:'Sao Thiên Vương',r:1.8,dist:68,period:30687,tilt:1.71,bands:['#9fe3e8','#b8eef0','#8fd4dc']},
- {id:'neptune',vi:'Sao Hải Vương',r:1.75,dist:80,period:60190,tilt:.49,bands:['#3f63d8','#5a7ff0','#2f4fb8']},
- {id:'pluto',vi:'Sao Diêm Vương',r:.42,dist:92,period:90560,tilt:.3,colors:['#c9b39a','#e6d6c2','#8f7a66']}
+ {id:'sun',vi:'Mặt Trời',r:7,dist:0,period:0},
+ {id:'mercury',vi:'Sao Thủy',r:1.1,dist:13,period:88,tilt:.03,colors:['#8a8580','#b8b2a8','#5e5a55']},
+ {id:'venus',vi:'Sao Kim',r:1.7,dist:18.5,period:225,tilt:3.1,colors:['#e8c98a','#d9a860','#f2dfb0']},
+ {id:'earth',vi:'Trái Đất',r:1.8,dist:25,period:365,tilt:.41,earth:true},
+ {id:'mars',vi:'Sao Hỏa',r:1.4,dist:31.5,period:687,tilt:.44,colors:['#c1502e','#a8401f','#d97a4a']},
+ {id:'ceres',vi:'Ceres',r:1.05,dist:39,period:1680,tilt:.07,colors:['#77726c','#9a948c','#55514c']},
+ {id:'jupiter',vi:'Sao Mộc',r:5.6,dist:52,period:4333,tilt:.05,bands:['#d8b48a','#b07a52','#efd9b8','#9c6a48','#e5c49c']},
+ {id:'saturn',vi:'Sao Thổ',r:4.6,dist:70,period:10759,tilt:.47,rings:true,bands:['#e8d4a2','#cfb07a','#f2e4c0','#b89a68']},
+ {id:'uranus',vi:'Sao Thiên Vương',r:3.2,dist:88,period:30687,tilt:1.71,bands:['#9fe3e8','#b8eef0','#8fd4dc']},
+ {id:'neptune',vi:'Sao Hải Vương',r:3.1,dist:102,period:60190,tilt:.49,bands:['#3f63d8','#5a7ff0','#2f4fb8']},
+ {id:'pluto',vi:'Sao Diêm Vương',r:1.05,dist:115,period:90560,tilt:.3,colors:['#c9b39a','#e6d6c2','#8f7a66']}
 ];
 const BI=Object.fromEntries(DATA.map((d,i)=>[d.id,i]));
-// 11 trạm theo thứ tự 1 → 11 ('moon' là Mặt Trăng của Trái Đất)
+// 11 trạm, học sinh chọn bay tới trạm nào trước cũng được ('moon' là Mặt Trăng của Trái Đất)
 const TRAM=['moon','venus','mercury','sun','mars','ceres','jupiter','saturn','uranus','neptune','pluto'];
 
 // ================= TEXTURE =================
@@ -139,9 +139,9 @@ renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight);
 $('stage').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.05,5000);
-camera.position.set(0,55,105);
+camera.position.set(0,68,132);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=2;controls.maxDistance=400;controls.enablePan=false;
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=2;controls.maxDistance=450;controls.enablePan=false;
 controls.autoRotate=true;controls.autoRotateSpeed=.35;
 scene.add(new THREE.AmbientLight(0x505070,.6));
 scene.add(new THREE.PointLight(0xfff1dd,2.2,0,1.2));
@@ -154,7 +154,7 @@ const camLight=new THREE.DirectionalLight(0xc8d0ff,.45);camLight.position.set(0,
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
  scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:1.6,vertexColors:true,sizeAttenuation:false})))}
 const belt=(()=>{const n=2500,p=new Float32Array(n*3),r=rnd(11);
- for(let i=0;i<n;i++){const a=r()*Math.PI*2,d=30+r()*5;p.set([Math.cos(a)*d,(r()-.5)*1.2,Math.sin(a)*d],i*3)}
+ for(let i=0;i<n;i++){const a=r()*Math.PI*2,d=36.5+r()*5;p.set([Math.cos(a)*d,(r()-.5)*1.6,Math.sin(a)*d],i*3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
  const m=new THREE.Points(g,new THREE.PointsMaterial({size:.18,color:0x9a8f80}));scene.add(m);return m})();
 
@@ -171,12 +171,12 @@ DATA.forEach((d,i)=>{
   const holder=new THREE.Object3D();holder.position.x=d.dist;holder.rotation.z=d.tilt||0;pivot.add(holder);holder.add(mesh);
   pivot.rotation.y=(i*1.37)%(Math.PI*2);
   const b={d,mesh,pivot,holder};
-  if(d.id==='sun'){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:radial([[0,'rgba(255,200,90,1)'],[.25,'rgba(255,150,40,.55)'],[.6,'rgba(255,90,20,.12)'],[1,'rgba(0,0,0,0)']]),blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(34,34,1);scene.add(s)}
+  if(d.id==='sun'){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:radial([[0,'rgba(255,200,90,1)'],[.25,'rgba(255,150,40,.55)'],[.6,'rgba(255,90,20,.12)'],[1,'rgba(0,0,0,0)']]),blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(40,40,1);scene.add(s)}
   if(d.rings){const g=new THREE.RingGeometry(d.r*1.3,d.r*2.3,96),pos=g.attributes.position,uv=g.attributes.uv,v=new THREE.Vector3();
     for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k);uv.setXY(k,(v.length()-d.r*1.3)/d.r,.5)}
     const ring=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:ringTex(),side:THREE.DoubleSide,transparent:true,depthWrite:false}));ring.rotation.x=Math.PI/2;holder.add(ring)}
-  if(d.earth){moonMesh=new THREE.Mesh(new THREE.SphereGeometry(.27,24,16),new THREE.MeshStandardMaterial({map:rocky(['#9a9a9a','#bcbcbc','#6e6e6e'],99)}));
-    const mp=new THREE.Object3D();mp.rotation.z=-d.tilt;holder.add(mp);moonMesh.position.x=2.2;mp.add(moonMesh);b.moon=mp}
+  if(d.earth){moonMesh=new THREE.Mesh(new THREE.SphereGeometry(.55,28,18),new THREE.MeshStandardMaterial({map:rocky(['#9a9a9a','#bcbcbc','#6e6e6e'],99)}));
+    const mp=new THREE.Object3D();mp.rotation.z=-d.tilt;holder.add(mp);moonMesh.position.x=3.6;mp.add(moonMesh);b.moon=mp}
   if(d.dist){const pts=[];for(let k=0;k<=180;k++){const a=k/180*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*d.dist,0,Math.sin(a)*d.dist))}
     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8078c0,transparent:true,opacity:d.id==='ceres'?.12:.25})))}
   bodies.push(b);
@@ -186,14 +186,14 @@ DATA.forEach((d,i)=>{
 const halo=radial([[0,'rgba(255,200,110,.0)'],[.55,'rgba(255,190,90,.0)'],[.7,'rgba(255,190,90,.75)'],[.8,'rgba(255,170,60,.25)'],[1,'rgba(0,0,0,0)']]);
 const STATIONS=TRAM.map((id,i)=>{
   const moon=id==='moon',b=moon?null:bodies[BI[id]];
-  const s={n:i+1,id,vi:moon?'Mặt Trăng':b.d.vi,mesh:moon?moonMesh:b.mesh,r:moon?.27:b.d.r,body:b,status:null};
+  const s={n:i+1,id,vi:moon?'Mặt Trăng':b.d.vi,mesh:moon?moonMesh:b.mesh,r:moon?.55:b.d.r,body:b,status:null,cau:null};   // cau: số thứ tự câu đã hỏi ở trạm này (0–10)
   s.trig=id==='sun'?s.r+4:s.r+2.8;
   s.el=document.createElement('div');s.el.className='nhan cho';labelsEl.appendChild(s.el);
   return s;
 });
 // nhãn Trái Đất (nơi xuất phát)
 const earthLbl=document.createElement('div');earthLbl.className='nhan goc';earthLbl.innerHTML='<b></b>Trái Đất · xuất phát';labelsEl.appendChild(earthLbl);
-// vòng sáng đánh dấu trạm tiếp theo
+// vòng sáng đánh dấu trạm chưa làm gần nhất
 const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
 scene.add(marker);
 // chớp sáng khi chấm xong một trạm
@@ -228,7 +228,7 @@ astro.scale.setScalar(.7);astro.visible=false;
 
 // ================= TRẠNG THÁI =================
 // mode: 'intro' (chưa vào chơi) · 'play' (đang chơi) · 'end' (về đích)
-let mode='intro',chay=false,dangHoi=false,tramTiep=0,hoiTram=null,lockOffset=null;
+let mode='intro',chay=false,dangHoi=false,soXong=0,thuTu=[],ganNhat=null,hoiTram=null,lockOffset=null;   // thuTu[k] = chỉ số trạm đã hỏi câu k
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP=new THREE.Vector3(0,1,0),tmp=new THREE.Vector3(),pp=new THREE.Vector3(),vel=new THREE.Vector3();
 let yaw=0,chase=9;
@@ -238,43 +238,52 @@ const clearKeys=()=>{for(const k in keys)keys[k]=false;document.querySelectorAll
 const diChuyen=()=>mode==='play'&&chay&&!dangHoi;
 const wpos=(s,v)=>s.mesh.getWorldPosition(v);
 
-function datCanh(gan){   // đặt phi hành gia cạnh một thiên thể (gan = mesh + bán kính), quay mặt về trạm tiếp theo
+const chuaLam=()=>STATIONS.filter(s=>s.cau==null);
+function timGan(){   // trạm chưa làm gần phi hành gia nhất
+  let best=null,bd=1e9;chuaLam().forEach(s=>{wpos(s,tmp);const d=astro.position.distanceTo(tmp)-s.trig;if(d<bd){bd=d;best=s}});return best;
+}
+function datCanh(gan){   // đặt phi hành gia cạnh một thiên thể (gan = mesh + bán kính), quay mặt về trạm chưa làm gần nhất
   gan.mesh.getWorldPosition(pp);
   const out=pp.clone().setY(0);if(out.lengthSq()<1e-6)out.set(1,0,0);out.normalize();
   astro.position.copy(pp).addScaledVector(out,gan.r+7).setY(1);
-  const t=STATIONS[Math.min(tramTiep,STATIONS.length-1)];wpos(t,tmp);
+  ganNhat=timGan();const t=ganNhat||STATIONS[0];wpos(t,tmp);
   const d=tmp.sub(astro.position);yaw=Math.atan2(d.x,d.z);
   vel.set(0,0,0);astro.rotation.set(0,yaw,0);model.rotation.set(0,0,0);
 }
 function camSau(){camera.position.copy(astro.position).add(new THREE.Vector3(-Math.sin(yaw)*chase,chase*.45,-Math.cos(yaw)*chase))}
 
 // ---------- nhãn + lời nhắn ----------
+const so=s=>s.cau!=null?s.cau+1:'?';   // hành tinh chưa làm hiện '?', đã làm hiện số câu đã trả lời ở đó
 function veNhan(){
-  STATIONS.forEach((s,i)=>{
-    const tiep=mode==='play'&&i===tramTiep;
-    s.el.className='nhan '+(s.status||(tiep?'tiep':'cho'));
-    s.el.innerHTML=`<b>${s.n}</b>${s.vi}${s.status?' ✓':''}`;s.el._m=null;
+  STATIONS.forEach(s=>{
+    const tiep=mode==='play'&&s===ganNhat;
+    s.el.className='nhan '+(s.status||(s.cau!=null?'xong':tiep?'tiep':'cho'));
+    s.el.innerHTML=`<b>${so(s)}</b>${s.vi}${s.cau!=null?' ✓':''}`;s.el._m=null;
   });
   const g=$('goiY');
-  if(mode==='play'&&tramTiep<STATIONS.length){const s=STATIONS[tramTiep];g.innerHTML=`🚀 Trạm tiếp theo: <b>${s.n} · ${s.vi}</b> <span id="conCach">–</span>`;g.hidden=false}
+  if(mode==='play'&&ganNhat){g.innerHTML=`🪐 Chọn hành tinh nào cũng được · đã xong ${soXong}/${STATIONS.length} · gần nhất: <b>${ganNhat.vi}</b> <span id="conCach">–</span>`;g.hidden=false}
   else g.hidden=true;
 }
 let nhanT=null;
 function nhan(html,ms=4500){const el=$('loiNhan');el.innerHTML=html;el.hidden=false;clearTimeout(nhanT);if(ms)nhanT=setTimeout(()=>el.hidden=true,ms)}
-const MAU='khung-vutru-mau';   // chỉ để tô lại màu các trạm đã làm khi tải lại trang
-function luuMau(){try{localStorage.setItem(MAU,JSON.stringify(STATIONS.map(s=>s.status)))}catch(_){}}
-function docMau(){try{return JSON.parse(localStorage.getItem(MAU)||'null')||[]}catch(_){return[]}}
+const MAU='khung-vutru-mau';   // chỉ để tô lại các trạm đã làm (và câu nào ở trạm nào) khi tải lại trang
+function luuMau(){try{localStorage.setItem(MAU,JSON.stringify({st:STATIONS.map(s=>s.status),tt:thuTu}))}catch(_){}}
+function docMau(){try{const m=JSON.parse(localStorage.getItem(MAU)||'null');if(Array.isArray(m))return{st:m,tt:m.map((_,i)=>i)};return m&&Array.isArray(m.st)?m:{st:[],tt:[]}}catch(_){return{st:[],tt:[]}}}
+function ghiCau(s,i){   // trạm s vừa nhận câu thứ i
+  if(s.cau==null){s.cau=i;thuTu[i]=STATIONS.indexOf(s)}
+  soXong=Math.max(soXong,i+1);
+}
 
 // ---------- tới trạm → hỏi câu (khung lo câu hỏi, chấm điểm, kết quả) ----------
 function toiTram(s){
   if(dangHoi)return;dangHoi=true;hoiTram=s;clearKeys();vel.set(0,0,0);document.body.classList.add('dangHoi');
   wpos(s,pp);lockOffset=astro.position.clone().sub(pp).setLength(s.r+2);
-  nhan(`Đã tới <b>Trạm ${s.n} · ${s.vi}</b>. Trả lời câu hỏi nhé!`,3500);
+  nhan(`Đã tới <b>${s.vi}</b>. Trả lời câu hỏi nhé!`,3500);
   KHUNG.hoiCau().then(kq=>{
     dangHoi=false;hoiTram=null;lockOffset=null;document.body.classList.remove('dangHoi');
-    if(!STATIONS[kq.i].status)STATIONS[kq.i].status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';
-    tramTiep=Math.max(tramTiep,kq.i+1);luuMau();veNhan();
-    if(!kq.het&&tramTiep<STATIONS.length)nhan(`Bay tiếp tới <b>Trạm ${tramTiep+1} · ${STATIONS[tramTiep].vi}</b> – theo mũi tên màu cam.`,5000);
+    if(kq.max>0||kq.an){ghiCau(s,kq.i);if(!s.status)s.status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad'}
+    ganNhat=timGan();luuMau();veNhan();
+    if(!kq.het&&ganNhat)nhan(`Chọn hành tinh tiếp theo tùy ý. Gần nhất: <b>${ganNhat.vi}</b> – theo mũi tên màu cam.`,5000);
   },()=>{dangHoi=false;hoiTram=null;lockOffset=null;document.body.classList.remove('dangHoi')});
 }
 
@@ -337,12 +346,12 @@ function tick(){
     vel.multiplyScalar(Math.exp(-1.6*dt));
     const max=keys.boost?34:15;if(vel.length()>max)vel.setLength(max);
     astro.position.addScaledVector(vel,dt);
-    if(astro.position.length()>130)astro.position.setLength(130);
+    if(astro.position.length()>150)astro.position.setLength(150);
     astro.position.y=Math.max(-25,Math.min(25,astro.position.y));
     bodies.forEach(b=>{b.mesh.getWorldPosition(pp);const d=astro.position.distanceTo(pp),min=b.d.r+(b.d.id==='sun'?2:.7);
       if(d<min){tmp.copy(astro.position).sub(pp).setLength(min);astro.position.copy(pp).add(tmp);vel.multiplyScalar(.3)}});
-    if(moonMesh){moonMesh.getWorldPosition(pp);const d=astro.position.distanceTo(pp);if(d<.8){tmp.copy(astro.position).sub(pp).setLength(.8);astro.position.copy(pp).add(tmp)}}
-    if(tramTiep<STATIONS.length){const s=STATIONS[tramTiep];wpos(s,pp);if(astro.position.distanceTo(pp)<s.trig)toiTram(s)}
+    if(moonMesh){moonMesh.getWorldPosition(pp);const d=astro.position.distanceTo(pp);if(d<1.2){tmp.copy(astro.position).sub(pp).setLength(1.2);astro.position.copy(pp).add(tmp)}}
+    for(const s of STATIONS){if(s.cau!=null)continue;wpos(s,pp);if(astro.position.distanceTo(pp)<s.trig){toiTram(s);break}}
     astro.rotation.set(0,yaw,0);
     model.rotation.x+=((keys.up?.9:keys.down?-.25:0)-model.rotation.x)*Math.min(1,dt*5);
     model.rotation.z+=(((keys.left?-.35:0)+(keys.right?.35:0))-model.rotation.z)*Math.min(1,dt*5);
@@ -372,18 +381,19 @@ function tick(){
   const lech=mode==='play'&&dangHoi&&innerWidth>760;
   if(lech!==veLech){veLech=lech;if(lech)camera.setViewOffset(innerWidth,innerHeight,Math.min(250,innerWidth*.2),0,innerWidth,innerHeight);else camera.clearViewOffset()}
 
-  // vòng sáng trạm tiếp theo
-  if(mode==='play'&&tramTiep<STATIONS.length){const s=STATIONS[tramTiep];wpos(s,pp);marker.visible=true;marker.position.copy(pp);
+  // vòng sáng trạm chưa làm gần nhất (đổi theo vị trí phi hành gia)
+  if(mode==='play'&&!dangHoi){const g=timGan();if(g!==ganNhat){ganNhat=g;veNhan()}}
+  if(mode==='play'&&ganNhat){const s=ganNhat;wpos(s,pp);marker.visible=true;marker.position.copy(pp);
     const k=s.id==='sun'?2.6:(s.r*3.2+2.2);marker.scale.setScalar(k*(1+(reduce?0:Math.sin(time*3)*.08)))}else marker.visible=false;
   if(flash.visible){flashT+=dt;const k=flashT/.9;if(k>=1)flash.visible=false;else{wpos(flashS,pp);flash.position.copy(pp);flash.scale.setScalar((flashS.r*2+2)*(1+k*2.5));flash.material.opacity=1-k}}
 
   renderer.render(scene,camera);
 
-  // nhãn: trạm tiếp theo luôn hiện (ra mép màn hình kèm mũi tên nếu khuất), các trạm khác chỉ hiện khi trong màn hình
-  STATIONS.forEach((s,i)=>{wpos(s,pp);const tiep=mode==='play'&&i===tramTiep;datNhan(s.el,pp,s.r*1.15+(s.id==='moon'?.35:0),!tiep);
-    const m=s.el.dataset.mui||'';if(s.el._m!==m){s.el._m=m;s.el.innerHTML=`${m?m+' ':''}<b>${s.n}</b>${s.vi}${s.status?' ✓':''}`}});
-  bodies[BI.earth].mesh.getWorldPosition(pp);datNhan(earthLbl,pp,1.6,true);if(mode!=='play')earthLbl.hidden=true;
-  if(mode==='play'&&tramTiep<STATIONS.length){const el=document.getElementById('conCach');if(el){wpos(STATIONS[tramTiep],pp);const d=Math.max(0,astro.position.distanceTo(pp)-STATIONS[tramTiep].trig);el.textContent=d<1?'· tới nơi':`· còn ${Math.round(d)}`}}
+  // nhãn: trạm chưa làm gần nhất luôn hiện (ra mép màn hình kèm mũi tên nếu khuất), các trạm khác chỉ hiện khi trong màn hình
+  STATIONS.forEach(s=>{wpos(s,pp);const tiep=mode==='play'&&s===ganNhat;datNhan(s.el,pp,s.r*1.15+(s.id==='moon'?.3:0),!tiep);
+    const m=s.el.dataset.mui||'';if(s.el._m!==m){s.el._m=m;s.el.innerHTML=`${m?m+' ':''}<b>${so(s)}</b>${s.vi}${s.cau!=null?' ✓':''}`}});
+  bodies[BI.earth].mesh.getWorldPosition(pp);datNhan(earthLbl,pp,2.3,true);if(mode!=='play')earthLbl.hidden=true;
+  if(mode==='play'&&ganNhat){const el=document.getElementById('conCach');if(el){wpos(ganNhat,pp);const d=Math.max(0,astro.position.distanceTo(pp)-ganNhat.trig);el.textContent=d<1?'· tới nơi':`· còn ${Math.round(d)}`}}
 
   // tự hạ độ phân giải nếu máy chậm (dưới ~38 hình/giây)
   if(diChuyen()){fpsN++;fpsT+=dt;if(fpsT>=2){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(fps<38&&PR>.75){PR=Math.max(.75,+(PR-.25).toFixed(2));renderer.setPixelRatio(PR);resize()}}}
@@ -391,39 +401,43 @@ function tick(){
 }
 veNhan();
 tick();
-window.__vt={STATIONS,astro,get tramTiep(){return tramTiep},toi(i){const s=STATIONS[i];wpos(s,pp);astro.position.copy(pp).add(new THREE.Vector3(s.trig*.6,0,0))}};
+window.__vt={STATIONS,astro,get soXong(){return soXong},get thuTu(){return thuTu},toi(i){const s=STATIONS[i];wpos(s,pp);astro.position.copy(pp).add(new THREE.Vector3(s.trig*.6,0,0))}};
 
 /* ████████ NỐI VỚI KHUNG – GIỮ CẤU TRÚC, CHỈ ĐỔI NỘI DUNG CÁC HÀM ████████ */
 KHUNG.khoiTao({
   ten: 'Vũ trụ hành tinh',
   tram: 'Trạm',
-  luat: 'Điều khiển phi hành gia bay lần lượt 11 trạm trong Hệ Mặt Trời, bắt đầu từ Mặt Trăng: ↑ bay tới, ↓ lùi, ← → rẽ, Q / E lên xuống, giữ Shift để tăng tốc (iPad: dùng các nút ▲ ◀ ▶ ▼ và ⚡ ở góc dưới bên phải). Trạm tiếp theo có vòng sáng và nhãn màu cam; bay lại gần để nhận câu hỏi.',
+  luat: 'Điều khiển phi hành gia bay tới 11 trạm trong Hệ Mặt Trời, chọn hành tinh nào trước cũng được: ↑ bay tới, ↓ lùi, ← → rẽ, Q / E lên xuống, giữ Shift để tăng tốc (iPad: dùng các nút ▲ ◀ ▶ ▼ và ⚡ ở góc dưới bên phải). Hành tinh chưa làm gần nhất có vòng sáng và nhãn màu cam; bay lại gần hành tinh nào để nhận câu hỏi ở đó.',
   batDau(tt){
-    tramTiep=Math.min(tt.daLam,STATIONS.length);
-    const mau=tt.tiepTuc?docMau():[];
-    STATIONS.forEach((s,i)=>{s.status=i<tramTiep?(mau[i]||'xong'):null});
+    soXong=Math.min(tt.daLam,STATIONS.length);
+    const m=tt.tiepTuc?docMau():{st:[],tt:[]};
+    thuTu=(m.tt||[]).slice(0,soXong);
+    const hong=thuTu.length<soXong||new Set(thuTu).size<soXong||thuTu.some(x=>!(x>=0&&x<STATIONS.length));
+    if(hong)thuTu=STATIONS.slice(0,soXong).map((_,i)=>i);   // không đọc được bản lưu: tô lần lượt các trạm đầu
+    STATIONS.forEach(s=>{s.cau=null;s.status=null});
+    thuTu.forEach((j,i)=>{const s=STATIONS[j];s.cau=i;s.status=(!hong&&m.st[j])||'xong'});
     if(!tt.tiepTuc)luuMau();
     mode='play';chay=true;dangHoi=false;hoiTram=null;lockOffset=null;chase=9;clearKeys();
     controls.enabled=false;controls.autoRotate=false;astro.visible=true;
     // chơi tiếp sau khi tải lại trang: đứng cạnh trạm vừa làm xong; lượt mới: cạnh Trái Đất
-    if(tramTiep>0)datCanh(STATIONS[tramTiep-1]);else datCanh({mesh:bodies[BI.earth].mesh,r:2});
+    if(soXong>0)datCanh(STATIONS[thuTu[soXong-1]]);else datCanh({mesh:bodies[BI.earth].mesh,r:2.8});
     camSau();
     $('pad').hidden=false;$('padTrai').hidden=false;$('phim').hidden=false;veNhan();
-    if(tt.tiepTuc&&tramTiep)nhan(`Chơi tiếp: bay tới <b>Trạm ${tramTiep+1} · ${STATIONS[Math.min(tramTiep,10)].vi}</b>.`,6000);
-    else nhan('Phi hành gia xuất phát từ Trái Đất. Bay tới <b>Trạm 1 · Mặt Trăng</b> ngay bên cạnh!',7000);
+    if(tt.tiepTuc&&soXong)nhan(`Chơi tiếp: đã xong ${soXong}/${STATIONS.length} trạm, bay tới hành tinh nào còn dấu <b>?</b> cũng được.`,6000);
+    else nhan('Phi hành gia xuất phát từ Trái Đất. Bay tới <b>hành tinh nào cũng được</b> – gần nhất là Mặt Trăng ngay bên cạnh!',7000);
     renderer.domElement.focus&&renderer.domElement.focus({preventScroll:true});
   },
   tamDung(ly){chay=false;clearKeys();vel.set(0,0,0)},
   tiepTuc(ly){chay=true},
   ketQua(i,kq){
-    const s=STATIONS[i];s.status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';luuMau();veNhan();
+    const s=hoiTram||STATIONS[thuTu[i]];if(!s)return;ghiCau(s,i);s.status=kq.an?'xong':kq.dungHet?'ok':kq.diem>0?'part':'bad';luuMau();veNhan();
     flashS=s;flashT=0;flash.visible=true;flash.material.color.set(kq.an?0x9fb4ff:kq.dungHet?0x7dffb0:kq.diem>0?0xffc860:0xff8a80);
-    nhan(kq.an?`Đã ghi đáp án trạm ${s.n}. Điểm xem khi nộp bài.`:kq.dungHet?`<span class="ok">Tuyệt vời!</span> Trạm ${s.n} đúng hết.`:kq.diem>0?`Trạm ${s.n} đúng một phần, cố lên!`:`<span class="bad">Trạm ${s.n} chưa đúng.</span> Đọc giải thích rồi bay tiếp nhé.`,5000);
+    nhan(kq.an?`Đã ghi đáp án ở ${s.vi}. Điểm xem khi nộp bài.`:kq.dungHet?`<span class="ok">Tuyệt vời!</span> ${s.vi} đúng hết.`:kq.diem>0?`${s.vi} đúng một phần, cố lên!`:`<span class="bad">${s.vi} chưa đúng.</span> Đọc giải thích rồi bay tiếp nhé.`,5000);
   },
   veDich(ly){
     mode='end';chay=false;dangHoi=false;hoiTram=null;clearKeys();document.body.classList.remove('dangHoi');
     $('pad').hidden=true;$('padTrai').hidden=true;$('phim').hidden=true;veNhan();
-    controls.enabled=true;controls.autoRotate=!reduce;controls.target.set(0,0,0);camera.position.set(0,70,125);
+    controls.enabled=true;controls.autoRotate=!reduce;controls.target.set(0,0,0);camera.position.set(0,80,150);
     nhan(ly==='done'?'🎉 Hoàn thành hành trình 11 trạm qua Hệ Mặt Trời!':'Chuyến bay kết thúc. Tàu đã quay về Trái Đất.',0);
   }
 });
