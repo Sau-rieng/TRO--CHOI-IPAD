@@ -837,7 +837,7 @@ function renderProgress(){
     return `<span class="dot ${c}${i===6||i===9?' sep':''}" title="Câu ${i+1}${t?' · '+t:''}">${i+1}</span>`;
   }).join('')+`<span class="score">${anDiem()?answers.filter(a=>a!==undefined).length+'/'+NQ+' câu':fmt(score)+' điểm'}</span>`;
 }
-renderProgress();
+setTimeout(renderProgress);   // đợi cả script chạy xong: anDiem (vùng khung bên dưới) chưa khai báo ở dòng này → gọi ngay sẽ lỗi, trò đứng ở màn đăng nhập
 function setStatus(t){statusEl.textContent=t;statusEl.hidden=!t;}
 
 const PART={mc:'Trắc nghiệm',tf:'Đúng – Sai',sa:'Trả lời ngắn'};
