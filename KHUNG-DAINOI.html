@@ -555,50 +555,97 @@ function paintStation(s){
   s.mesh.gem.scale.setScalar(isNext?1.25:s.status?1:.7);
 }
 
-/* ---------- the guide: Thảo in purple áo dài and nón lá ---------- */
+/* ---------- dựng hình người: gộp các khối thành một hình, có màu theo đỉnh (nhẹ cho iPad) ---------- */
+const _q=new THREE.Quaternion(), _e=new THREE.Euler(), _v=new THREE.Vector3(), _s=new THREE.Vector3();
+function MT(x,y,z,rx,ry,rz,sx,sy,sz){ _e.set(rx||0,ry||0,rz||0); _q.setFromEuler(_e); return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),_q.clone(),new THREE.Vector3(sx||1,sy==null?(sx||1):sy,sz==null?(sx||1):sz)); }
+function gp(geo,col,m){ const g=geo.index?geo.toNonIndexed():geo; if(m) g.applyMatrix4(m);
+  const n=g.attributes.position.count, c=new Float32Array(n*3), cc=new THREE.Color(col==null?0xffffff:col);
+  for(let i=0;i<n;i++){ c[i*3]=cc.r; c[i*3+1]=cc.g; c[i*3+2]=cc.b; } g.setAttribute('color',new THREE.BufferAttribute(c,3)); return g; }
+function gop(list){ let n=0; list.forEach(g=>n+=g.attributes.position.count);
+  const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3); let o=0;
+  list.forEach(g=>{ P.set(g.attributes.position.array,o*3); N.set(g.attributes.normal.array,o*3); C.set(g.attributes.color.array,o*3); o+=g.attributes.position.count; });
+  const r=new THREE.BufferGeometry(); r.setAttribute('position',new THREE.BufferAttribute(P,3)); r.setAttribute('normal',new THREE.BufferAttribute(N,3)); r.setAttribute('color',new THREE.BufferAttribute(C,3)); return r; }
+const V2=(x,y)=>new THREE.Vector2(x,y);
+// thân người theo đường cong (hông – eo – ngực – vai – cổ), dẹt trước-sau
+function thanGeo(pts,dz,seg){ return new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),seg||12).applyMatrix4(MT(0,0,0,0,0,0,1,1,dz||.72)); }
+// vạt áo dài: hình thang hơi loe, treo từ eo xuống
+function taGeo(w0,w1,dai){ const sh=new THREE.Shape(); sh.moveTo(-w0,0); sh.lineTo(w0,0); sh.lineTo(w1,-dai); sh.quadraticCurveTo(0,-dai-.1,-w1,-dai); sh.lineTo(-w0,0);
+  return new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:false}).translate(0,0,-.02); }
+// đầu: mặt, mắt, mày, mũi, miệng, tai, cổ (màu da theo từng người; mắt/mày đậm)
+function dauGeo(w,h){ const L=[], DEN=0x141010;
+  L.push(gp(new THREE.SphereGeometry(.34,w||14,h||10),null,MT(0,0,0,0,0,0,.94,1.08,.98)));
+  L.push(gp(new THREE.CylinderGeometry(.12,.14,.42,8),null,MT(0,-.45,-.02)));
+  for(const s of [-1,1]){ L.push(gp(new THREE.SphereGeometry(.045,5,4),DEN,MT(.115*s,.03,.3)));
+    L.push(gp(new THREE.BoxGeometry(.13,.025,.03),DEN,MT(.115*s,.115,.305,0,0,-.12*s)));
+    L.push(gp(new THREE.SphereGeometry(.07,5,4),null,MT(.32*s,0,0,0,0,0,.6,1,1))); }
+  L.push(gp(new THREE.SphereGeometry(.05,5,4),null,MT(0,-.04,.33)));
+  L.push(gp(new THREE.BoxGeometry(.12,.03,.03),0xb85050,MT(0,-.16,.3)));
+  return gop(L); }
+function tocNganGeo(){ return gop([gp(new THREE.SphereGeometry(.37,10,6,0,Math.PI*2,0,Math.PI*.6),null,MT(0,.03,-.02,-.5,0,0,.98,1.05,1.02))]); }
+function tocDaiGeo(dai){ return gop([gp(new THREE.SphereGeometry(.37,10,6,0,Math.PI*2,0,Math.PI*.6),null,MT(0,.03,-.02,-.45,0,0,.99,1.06,1.03)),
+  gp(new THREE.CylinderGeometry(.3,.24,dai,6,1,false,Math.PI*.5,Math.PI),null,MT(0,-dai/2+.05,-.1,.1,0,0,1,1,.55))]); }
+function nonGeo(r,n){ const L=[]; r=r||1.05; n=n||18;
+  L.push(gp(new THREE.ConeGeometry(r,r*.66,n,1,true),0xe6d196,MT(0,.4,0)));
+  for(const k of [.3,.6]) L.push(gp(new THREE.TorusGeometry(r*(1-k)+.01,.018,3,n),0xb89c5c,MT(0,.4-r*.33+r*.66*k,0,Math.PI/2)));
+  L.push(gp(new THREE.TorusGeometry(.35,.018,3,10,Math.PI),0xa8303a,MT(0,.02,0,Math.PI/2+.5,0,Math.PI)));   // quai nón
+  return gop(L); }
+
+/* ---------- cô hướng dẫn viên Thảo: áo dài tím thướt tha, nón lá ---------- */
 const guide=new THREE.Group(); scene.add(guide);
 const body=new THREE.Group(); guide.add(body);
-const TIM=0x6a3d8f, TIM_DK=0x55307a, WHITE=0xf2efe8, SKIN=0xe8c29e, HAIR=0x1b1716, NON=0xe2cd92;
+const TIM=0x6a3d8f, TIM_DK=0x4e2a6e, WHITE=0xf4f1ea, SKIN=0xeac6a2, HAIR=0x17110f;
 function gm(c,opts={}){ return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},opts)); }
 function part(geo,mat,parent,x,y,z){ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m; }
-// legs (white trousers), pivot at hip
+const gTim=gm(TIM,{roughness:.55,side:THREE.DoubleSide}), gSkin=gm(SKIN), gHair=gm(HAIR,{roughness:.5});
+// quần trắng ống rộng + guốc
 const legs=[];
-for(const s of [-1,1]){ const piv=new THREE.Group(); piv.position.set(.26*s,2.7,0); body.add(piv);
-  part(new THREE.CylinderGeometry(.26,.3,2.6,10),gm(WHITE),piv,0,-1.3,0);
-  part(new THREE.BoxGeometry(.32,.18,.55),gm(0x7a5a3a),piv,0,-2.62,.1); legs.push(piv); }
-// fitted bodice
-const torso=part(new THREE.CylinderGeometry(.5,.55,1.9,14),gm(TIM),body,0,3.6,0);
-part(new THREE.SphereGeometry(.5,14,8,0,Math.PI*2,0,Math.PI/2),gm(TIM),body,0,4.5,0).scale.set(1.1,.5,.9);
-part(new THREE.CylinderGeometry(.2,.22,.42,12),gm(TIM_DK),body,0,4.85,0); // high collar
-// front and back flaps, pivot at waist
-const flaps=[];
-for(const s of [1,-1]){ const piv=new THREE.Group(); piv.position.set(0,2.75,.38*s); body.add(piv);
-  const sh=new THREE.Shape(); sh.moveTo(-.45,0); sh.lineTo(.45,0); sh.lineTo(.62,-2.35); sh.quadraticCurveTo(0,-2.5,-.62,-2.35); sh.lineTo(-.45,0);
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:false}); geo.translate(0,0,-.03);
-  const m=part(geo,gm(TIM,{side:THREE.DoubleSide}),piv,0,0,0);
-  // a simple embroidered motif on the front flap
-  if(s===1){ part(new THREE.CircleGeometry(.18,16),gm(0xe7c46a,{side:THREE.DoubleSide}),piv,.1,-1.2,.04); part(new THREE.CircleGeometry(.1,12),gm(0xe7c46a,{side:THREE.DoubleSide}),piv,-.2,-1.6,.04); }
-  flaps.push({piv,s}); }
-// arms with long sleeves
+for(const s of [-1,1]){ const piv=new THREE.Group(); piv.position.set(.17*s,2.62,0); body.add(piv);
+  part(new THREE.CylinderGeometry(.19,.25,2.5,10),gm(WHITE),piv,0,-1.25,0);
+  part(new THREE.BoxGeometry(.2,.12,.42),gm(0x8a6a4a),piv,0,-2.56,.08); legs.push(piv); }
+// thân áo ôm eo, cổ cao
+part(thanGeo([[0,3.0],[.29,3.02],[.27,3.25],[.3,3.55],[.38,3.82],[.39,4.02],[.34,4.2],[.13,4.32],[0,4.33]],.74,16),gTim,body,0,0,0);
+part(new THREE.CylinderGeometry(.13,.14,.26,12),gm(TIM_DK),body,0,4.42,-.01);
+part(new THREE.TorusGeometry(.16,.018,4,12,Math.PI*.5),gm(0xe7c46a),body,0,4.0,0).rotation.set(Math.PI/2,0,-.1); // viền cúc chéo
+// hai tà áo dài: lưới mềm, lay theo gió (xem taoBay)
+// tà trước thêu hoa sen vàng – hồng
+const gTaTruoc=gm(0xffffff,{roughness:.55,side:THREE.DoubleSide,map:canvasTex(128,256,(x,w,h)=>{ x.fillStyle='#6a3d8f'; x.fillRect(0,0,w,h);
+  const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(1,'rgba(40,10,60,.25)'); x.fillStyle=g; x.fillRect(0,0,w,h);
+  const sen=(cx,cy,r)=>{ x.strokeStyle='#5f9a5a'; x.lineWidth=3; x.beginPath(); x.moveTo(cx,cy+r*.6); x.quadraticCurveTo(cx-r*.6,cy+r*2,cx-r*.2,cy+r*3); x.stroke();
+    x.fillStyle='#6fae66'; x.beginPath(); x.ellipse(cx-r*1.1,cy+r*1.6,r*.8,r*.32,-.5,0,7); x.fill();
+    for(let k=-2;k<=2;k++){ x.fillStyle=k%2?'#f0b4c4':'#f6d27a'; x.beginPath(); x.ellipse(cx+k*r*.32,cy-Math.abs(k)*r*.05,r*.28,r*.75,k*.35,0,7); x.fill(); }
+    x.fillStyle='#e86a8a'; x.beginPath(); x.ellipse(cx,cy+r*.1,r*.3,r*.5,0,0,7); x.fill(); };
+  sen(80,70,16); sen(44,140,13); sen(74,200,11); x.fillStyle='#f6d27a'; for(let i=0;i<14;i++){ x.globalAlpha=.8; x.beginPath(); x.arc(20+((i*37)%96),30+((i*53)%210),2.2,0,7); x.fill(); } x.globalAlpha=1; })});
+const flaps=[], TA_W0=.34, TA_W1=.62, TA_D=2.62, TA_NX=4, TA_NY=12;
+for(const s of [1,-1]){ const piv=new THREE.Group(); piv.position.set(0,3.06,.19*s); body.add(piv);
+  const geo=new THREE.PlaneGeometry(1,1,TA_NX,TA_NY), P=geo.attributes.position, base=new Float32Array(P.count*2);
+  for(let i=0;i<P.count;i++){ const u=P.getX(i), d=.5-P.getY(i); base[i*2]=u; base[i*2+1]=d; }
+  part(geo,s===1?gTaTruoc:gTim,piv,0,0,0);
+  flaps.push({piv,s,geo,base}); }
+part(gop([0,1,2,3,4].map(k=>gp(new THREE.CircleGeometry(.06,8),0xf2d27a,MT(.15+Math.cos(k*1.256)*.08,3.72+Math.sin(k*1.256)*.08,.3))).concat([gp(new THREE.CircleGeometry(.05,8),0xe86a8a,MT(.15,3.72,.305))])),
+  new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide}),body,0,0,0);
+// tay áo dài ôm, bàn tay
 const arms=[];
-for(const s of [-1,1]){ const piv=new THREE.Group(); piv.position.set(.62*s,4.35,0); piv.rotation.z=.12*s; body.add(piv);
-  part(new THREE.CylinderGeometry(.15,.17,1.9,10),gm(TIM),piv,0,-.95,0);
-  part(new THREE.SphereGeometry(.16,10,8),gm(SKIN),piv,0,-1.98,0); arms.push(piv); }
-// head, hair, face
-const head=new THREE.Group(); head.position.set(0,5.45,0); body.add(head);
-part(new THREE.SphereGeometry(.45,18,14),gm(SKIN),head,0,0,0);
-const hair=part(new THREE.SphereGeometry(.48,18,14,0,Math.PI*2,0,Math.PI*.55),gm(HAIR),head,0,.04,-.04); hair.rotation.x=-.35;
-part(new THREE.BoxGeometry(.62,1.9,.14),gm(HAIR),head,0,-1.05,-.36).rotation.x=.1; // long straight hair
-for(const s of [-1,1]) part(new THREE.SphereGeometry(.055,8,6),gm(0x1a1412),head,.16*s,.04,.41);
-part(new THREE.TorusGeometry(.09,.022,6,10,Math.PI),gm(0xb4544a),head,0,-.16,.42).rotation.z=Math.PI;
-for(const s of [-1,1]) part(new THREE.CircleGeometry(.07,10),gm(0xf0a8a0,{transparent:true,opacity:.6}),head,.26*s,-.08,.38).rotation.y=.5*s;
-// nón lá: straw cone with a few rib rings and a chin ribbon
-const non=new THREE.Group(); non.position.set(0,.3,0); non.rotation.x=-.08; head.add(non);
-const nonMat=gm(NON,{roughness:.9,side:THREE.DoubleSide,flatShading:true});
-part(new THREE.ConeGeometry(1.45,.95,28,1,true),nonMat,non,0,.42,0);
-for(const k of [.35,.62,.86]){ const r=part(new THREE.TorusGeometry(1.45*(1-k),.022,4,28),gm(0xbfa767),non,0,.95*k-.05,0); r.rotation.x=Math.PI/2; }
-part(new THREE.TorusGeometry(.42,.02,4,16,Math.PI),gm(0x9c2a3a),head,0,-.05,.0).rotation.set(Math.PI/2,0,Math.PI);
-guide.scale.setScalar(1.5);
+for(const s of [-1,1]){ const piv=new THREE.Group(); piv.position.set(.36*s,4.08,0); piv.rotation.z=.1*s; body.add(piv);
+  part(new THREE.SphereGeometry(.125,10,8),gTim,piv,0,0,0);
+  part(new THREE.CylinderGeometry(.125,.1,1.78,10),gTim,piv,0,-.89,0);
+  part(new THREE.SphereGeometry(.1,8,6),gSkin,piv,0,-1.86,.02).scale.set(.8,1.2,.7); arms.push(piv); }
+// đầu, mặt, tóc dài óng ả
+const head=new THREE.Group(); head.position.set(0,4.82,0); body.add(head);
+part(dauGeo(),new THREE.MeshStandardMaterial({vertexColors:true,color:SKIN,roughness:.7}),head,0,0,0);
+part(new THREE.SphereGeometry(.37,14,9,0,Math.PI*2,0,Math.PI*.6),gHair,head,0,.03,-.02).rotation.x=-.4;
+const toc=part(new THREE.CylinderGeometry(.32,.22,2.0,10,1,true,Math.PI*.5,Math.PI),gm(HAIR,{roughness:.5,side:THREE.DoubleSide}),head,0,-.95,-.1); toc.scale.z=.6;
+for(const s of [-1,1]) part(new THREE.CircleGeometry(.06,8),gm(0xf0a8a0,{transparent:true,opacity:.55}),head,.2*s,-.08,.29).rotation.y=.45*s; // má hồng
+// nón lá
+const non=new THREE.Group(); non.position.set(0,.3,0); non.rotation.x=-.1; head.add(non);
+part(nonGeo(1.2),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide,flatShading:true}),non,0,0,0);
+guide.scale.setScalar(1.6);
+// tà áo bay: đi nhanh thì tà sau tung lên phía sau, đứng yên thì phất phơ trong gió
+function taoBay(t,tocDo){ for(const f of flaps){ const P=f.geo.attributes.position, b=f.base;
+  for(let i=0;i<P.count;i++){ const u=b[i*2], d=b[i*2+1], w=TA_W0+(TA_W1-TA_W0)*d, yy=-d*TA_D;
+    const song=Math.sin(t*3.2-d*3.5+u*2+(f.s>0?0:1.7))*.07*d, gio=f.s>0?(.06+.05*tocDo)*d*d:-(.1+.95*tocDo)*d*d;
+    P.setXYZ(i,u*2*w+Math.sin(t*2.1-d*2.6)*.05*d,yy+(f.s<0?tocDo*.35*d*d:0),f.s*(.02*d+.09*(1-4*u*u)*Math.max(0,1-d*1.6))+gio+song); }
+  P.needsUpdate=true; f.geo.computeVertexNormals(); } }
+taoBay(0,0);
 
 /* ---------- theme ---------- */
 function isDark(){ const t=document.documentElement.getAttribute('data-theme'); if(t) return t==='dark'; return matchMedia('(prefers-color-scheme: dark)').matches; }
@@ -611,49 +658,114 @@ applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-/* ---------- khách tham quan (InstancedMesh: vài lệnh vẽ cho cả trăm người, nhẹ cho iPad) ---------- */
+/* ---------- khách tham quan (InstancedMesh: mỗi bộ phận một lệnh vẽ cho cả trăm người, nhẹ cho iPad) ----------
+   Có 4 kiểu: nam, nữ (quần áo thường), nữ áo dài (đỏ thêu hoa / trắng đội nón lá / màu khác), nam áo dài khăn đóng (đỏ, xanh).
+   Khoảng 1/5 là trẻ em (nhỏ hơn, đầu to hơn một chút). */
 const KHACH=[];
-{ let s0=23; const rr=()=>((s0=(s0*16807)%2147483647)/2147483647);
-  const AO=[0xd8433b,0x2f6fb5,0xf2f0ea,0xe7b93a,0x3f8f5a,0x6a3d8f,0xe57fa0,0x34495e,0xf08a3c,0x1f9aa8,0xffffff,0x8b5a3c];
-  const DA=[0xf0c8a0,0xe0b088,0xc99470,0xf5d6b8,0x9c6b4a];
+{ let s0=23; const rr=()=>((s0=(s0*16807)%2147483647)/2147483647), pick=a=>a[(rr()*a.length)|0];
+  const AO=[0xd8433b,0x2f6fb5,0xf2f0ea,0xe7b93a,0x3f8f5a,0xe57fa0,0x34495e,0xf08a3c,0x1f9aa8,0xffffff,0x8b5a3c,0xc0392b];
+  const QUAN=[0x2d3e66,0x3a3a3a,0xd9cfb8,0x4a5a7a,0x6b5a45];
+  const DA=[0xf0c8a0,0xe0b088,0xc99470,0xf5d6b8,0xb98260], TOC=[0x141010,0x141010,0x141010,0x2a1d16,0x3a2418,0x5a3a22];
+  const moi=o=>{ const kid=rr()<.2, x=Object.assign({da:pick(DA),toc:kid?0x141010:pick(TOC),c:kid?1.0+rr()*.12:1.3+rr()*.16,kid,pha:rr()*7},o);
+    const u=rr();
+    if(o.dan||u<.3){ x.kieu='nam'; x.ao=pick(AO); x.quan=pick(QUAN); x.tay=rr()<.7?.42:1; x.mu=!kid&&rr()<.25; x.balo=!x.dan&&rr()<.3; }
+    else if(u<.6){ x.kieu='nu'; x.ao=pick(AO); x.vay=rr()<.5; x.quan=x.vay?x.da:pick(QUAN); x.vayC=pick([0x2d3e66,0xe8d9b0,0x9a3040,0x3a3a3a,0xf4f0e6]);
+      x.tay=rr()<.6?.42:1; x.non=rr()<.35; x.mu=!x.non&&rr()<.3; x.balo=rr()<.15; }
+    else if(u<.82){ x.kieu='adnu'; const v=rr(); x.ao=v<.55?0xc8202a:v<.8?0xf6f4ef:pick([0xe8a0b8,0xf0c040,0x3a7fc0,0x2f9a8a]);
+      x.hoa=x.ao!==0xf6f4ef; x.quan=0xf8f6f0; x.tay=1; x.non=x.ao===0xf6f4ef||rr()<.25; x.bando=!x.non&&x.ao===0xc8202a&&rr()<.6; if(kid) x.toc=0x141010; }
+    else { x.kieu='adnam'; x.ao=rr()<.5?0xc8202a:0x2a56b8; x.quan=0xf8f6f0; x.tay=1; }
+    if(o.dan){ x.mu=false; x.balo=false; x.kid=false; x.c=1.4; }
+    return x; };
   TUYEN.forEach((r,ri)=>{ const nDoan=r.L>300?3:r.L>150?2:1;
     for(let d=0;d<nDoan;d++){ const n=3+((rr()*4)|0), s=rr()*r.L*2, v=(4+rr()*1.5)*(rr()<.5?1:-1);
-      for(let k=0;k<n;k++) KHACH.push({r,s:s-Math.ceil(k/2)*3.6*Math.sign(v),v,lech:k===0?0:(k%2?1:-1)*(.6+rr()*1.6),dan:k===0,
-        ao:AO[(rr()*AO.length)|0],da:DA[(rr()*DA.length)|0],non:rr()<.35,mu:rr()<.3,c:1.3+rr()*.3,pha:rr()*7}); } });
-  DUNG.forEach(([x,z,h])=>KHACH.push({x,z,h,ao:AO[(rr()*AO.length)|0],da:DA[(rr()*DA.length)|0],non:rr()<.35,mu:rr()<.3,c:1.3+rr()*.3,pha:rr()*7,chup:rr()<.5}));
+      for(let k=0;k<n;k++) KHACH.push(moi({r,s:s-Math.ceil(k/2)*3.6*Math.sign(v),v,lech:k===0?0:(k%2?1:-1)*(.6+rr()*1.6),dan:k===0})); } });
+  DUNG.forEach(([x,z,h])=>KHACH.push(moi({x,z,h,chup:rr()<.5})));
 }
-const NK=KHACH.length, khO=new THREE.Object3D(), khM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});
-function khMesh(geo,n){ const m=new THREE.InstancedMesh(geo,khM,n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; }
-const khThan=khMesh(new THREE.CylinderGeometry(.42,.62,2.6,8).translate(0,2.75,0),NK),        // áo
-      khChan=khMesh(new THREE.CylinderGeometry(.5,.42,1.5,8).translate(0,.75,0),NK),           // quần / chân
-      khDau=khMesh(new THREE.SphereGeometry(.42,10,8).translate(0,4.45,0),NK),
-      khNon=khMesh(new THREE.ConeGeometry(1.05,.7,12).translate(0,5.05,0),NK),                 // nón lá
-      khMu=khMesh(new THREE.CylinderGeometry(.75,.75,.12,12).translate(0,4.8,0),NK),          // mũ rộng vành
-      khCo=khMesh(new THREE.BoxGeometry(1.1,.75,.05).translate(.6,6.6,0),NK),                 // cờ của hướng dẫn viên đoàn
-      khCan=khMesh(new THREE.CylinderGeometry(.04,.04,4.2,4).translate(0,4.9,0),NK),
-      khMay=khMesh(new THREE.BoxGeometry(.5,.36,.3).translate(0,4.3,.62),NK);                  // máy ảnh
-const khC=new THREE.Color(), AN=new THREE.Matrix4().makeScale(0,0,0);
-KHACH.forEach((k,i)=>{ khThan.setColorAt(i,khC.set(k.ao)); khChan.setColorAt(i,khC.set(k.ao===0x34495e?0x2c2c2c:[0x2d3e66,0x3a3a3a,0xd9cfb8][i%3]));
-  khDau.setColorAt(i,khC.set(k.da)); khNon.setColorAt(i,khC.set(0xe2cd92)); khMu.setColorAt(i,khC.set([0xf2efe8,0x2f6fb5,0xd8433b][i%3]));
-  khCo.setColorAt(i,khC.set([0xe7b93a,0xd8433b,0x2f9a6a][i%3])); khCan.setColorAt(i,khC.set(0x555555)); khMay.setColorAt(i,khC.set(0x222222)); });
-function khDat(k,x,z,h,bob,i){
-  khO.position.set(x,groundH(x,z)+bob,z); khO.rotation.set(0,h,0); khO.scale.setScalar(k.c); khO.updateMatrix();
-  khThan.setMatrixAt(i,khO.matrix); khChan.setMatrixAt(i,khO.matrix); khDau.setMatrixAt(i,khO.matrix);
-  khNon.setMatrixAt(i,k.non?khO.matrix:AN); khMu.setMatrixAt(i,!k.non&&k.mu?khO.matrix:AN);
-  khCo.setMatrixAt(i,k.dan?khO.matrix:AN); khCan.setMatrixAt(i,k.dan?khO.matrix:AN); khMay.setMatrixAt(i,k.chup?khO.matrix:AN);
+const NK=KHACH.length, khM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.75,vertexColors:true,side:THREE.DoubleSide});
+// hình mẫu từng bộ phận (đơn vị: người cao ~5.3, chân chạm đất ở y=0)
+const DEN=0x1e1a18, VANG=0xf2cf6a;
+const G={
+  ao:gop([gp(thanGeo([[0,2.42],[.36,2.44],[.37,2.75],[.34,3.15],[.4,3.65],[.44,4.0],[.4,4.2],[.15,4.32],[0,4.34]],.7,8))]),
+  aoDaiNu:gop([gp(thanGeo([[0,2.7],[.32,2.72],[.32,2.95],[.27,3.25],[.3,3.55],[.37,3.82],[.38,4.02],[.33,4.2],[.13,4.32],[0,4.33]],.74,8)),
+    gp(new THREE.CylinderGeometry(.13,.14,.24,7),null,MT(0,4.42,-.01)),
+    gp(taGeo(.33,.5,2.45),null,MT(0,3.02,.2,-.07)), gp(taGeo(.33,.5,2.45),null,MT(0,3.02,-.2,.07))]),
+  aoDaiNam:gop([gp(thanGeo([[0,2.55],[.38,2.56],[.38,3.1],[.42,3.6],[.45,3.98],[.41,4.2],[.15,4.33],[0,4.34]],.72,8)),
+    gp(new THREE.CylinderGeometry(.15,.16,.22,7),null,MT(0,4.43,-.01)),
+    gp(taGeo(.4,.5,1.7),null,MT(0,3.0,.26,-.05)), gp(taGeo(.4,.5,1.7),null,MT(0,3.0,-.26,.05))]),
+  vay:gop([gp(thanGeo([[.29,3.1],[.35,2.75],[.5,1.55],[.5,1.5]],.8,8))]),
+  // hoa thêu trên áo dài nữ: hoa vàng – hồng, lá xanh (màu theo đỉnh, ghép trên màu áo trắng = giữ nguyên)
+  hoaNu:gop([[.13,3.75,.29,.11],[.12,2.2,.3,.12],[-.1,1.55,.35,.1],[.08,1.0,.4,.09]].flatMap(([x,y,z,r])=>[0,1,2,3,4].map(k=>gp(new THREE.CircleGeometry(r*.55,5),VANG,MT(x+Math.cos(k*1.256)*r*.7,y+Math.sin(k*1.256)*r*.7,z)))
+    .concat([gp(new THREE.CircleGeometry(r*.42,6),0xe86a8a,MT(x,y,z+.006)),gp(new THREE.CircleGeometry(r*.55,5),0x5f9a5a,MT(x-r*1.15,y-r*1.1,z-.003,0,0,.6,1,.45))]))),
+  // chấm tròn vàng trên áo dài nam (như áo gấm)
+  hoaNam:gop([[-.18,3.85,.3],[.18,3.85,.3],[0,3.5,.3],[-.2,3.15,.28],[.2,3.15,.28],[0,2.75,.31],[-.22,2.3,.33],[.2,2.0,.36],[-.12,1.65,.38]].map(([x,y,z])=>gp(new THREE.CircleGeometry(.08,8),null,MT(x,y,z)))),
+  balo:gop([gp(new THREE.BoxGeometry(.6,.75,.28),null,MT(0,3.55,-.38)),gp(new THREE.BoxGeometry(.45,.3,.1),null,MT(0,3.35,-.55))]),
+  may:gop([gp(new THREE.BoxGeometry(.42,.3,.12),DEN,MT(0,3.55,1.62)),gp(new THREE.CylinderGeometry(.08,.08,.12,8),0x555555,MT(0,3.55,1.68,Math.PI/2))]),
+  dau:dauGeo(10,8), tocNgan:tocNganGeo(), tocDai:tocDaiGeo(1.45),
+  khan:gop([gp(new THREE.CylinderGeometry(.37,.39,.24,10),null,MT(0,.2,0,-.15)),gp(new THREE.TorusGeometry(.375,.035,3,10),null,MT(0,.15,.02,Math.PI/2-.15)),gp(new THREE.TorusGeometry(.38,.03,3,10),null,MT(0,.26,-.01,Math.PI/2-.15))]),
+  bando:gop([gp(new THREE.TorusGeometry(.36,.05,5,14),null,MT(0,.14,-.02,Math.PI/2-.45)),gp(new THREE.SphereGeometry(.08,6,5),null,MT(.22,.3,.18))]),
+  non:nonGeo(1.05,12),
+  mu:gop([gp(new THREE.CylinderGeometry(.68,.7,.05,10),null,MT(0,.24,0,-.1)),gp(new THREE.CylinderGeometry(.3,.37,.28,8),null,MT(0,.38,-.01,-.1))]),
+  // chân (quần) có giày; tay: tay áo (co giãn theo chiều dài), cánh tay + bàn tay màu da
+  chan:gop([gp(new THREE.CylinderGeometry(.22,.16,2.48,6),null,MT(0,-1.24,0)),gp(new THREE.BoxGeometry(.22,.15,.42),DEN,MT(0,-2.53,.08))]),
+  tay:gop([gp(new THREE.SphereGeometry(.17,6,4),null,MT(0,-.02,0)),gp(new THREE.CylinderGeometry(.165,.14,1.0,6),null,MT(0,-.5,0))]),
+  canh:gop([gp(new THREE.CylinderGeometry(.12,.1,1.75,6),null,MT(0,-.9,0)),gp(new THREE.SphereGeometry(.11,5,4),null,MT(0,-1.86,.02,0,0,0,.8,1.2,.7))]),
+  // cờ của hướng dẫn viên đoàn, cầm ở tay phải (tay giơ ra trước)
+  co:gop([gp(new THREE.CylinderGeometry(.04,.04,3.6,4),0x555555,MT(0,-1.86,0,.9).multiply(MT(0,1.6,0))),gp(new THREE.BoxGeometry(1.1,.72,.05),null,MT(0,-1.86,0,.9).multiply(MT(.58,3.05,0)))])
+};
+// bộ phận nào gắn vào khớp nào: than (thân), dau (đầu), chanT/chanP, tayT/tayP
+const BP=[]; function bp(geo,khop,bong){ const b={geo,khop,bong,ai:[]}; BP.push(b); return b; }
+const B={ ao:bp(G.ao,'than',1), aoDaiNu:bp(G.aoDaiNu,'than',1), aoDaiNam:bp(G.aoDaiNam,'than',1), vay:bp(G.vay,'than',1), hoaNu:bp(G.hoaNu,'than'), hoaNam:bp(G.hoaNam,'than'),
+  balo:bp(G.balo,'than',1), may:bp(G.may,'than'), dau:bp(G.dau,'dau',1), tocNgan:bp(G.tocNgan,'dau'), tocDai:bp(G.tocDai,'dau',1), khan:bp(G.khan,'dau'), bando:bp(G.bando,'dau'),
+  non:bp(G.non,'dau',1), mu:bp(G.mu,'dau',1), chanT:bp(G.chan,'chanT',1), chanP:bp(G.chan,'chanP',1), tayT:bp(G.tay,'tayT',1), tayP:bp(G.tay,'tayP',1),
+  canhT:bp(G.canh,'tayT',1), canhP:bp(G.canh,'tayP',1), co:bp(G.co,'tayP') };
+KHACH.forEach((k,i)=>{ const L=k.bp=[], ad=k.kieu==='adnu'||k.kieu==='adnam', nu=k.kieu==='nu'||k.kieu==='adnu';
+  const them=(b,col)=>{ L.push({b,o:b.ai.length,col}); b.ai.push(i); };
+  them(B.dau,k.da); them(B.chanT,k.quan); them(B.chanP,k.quan); them(B.canhT,k.da); them(B.canhP,k.da);
+  k.vai=nu?.4:.47; k.loai=nu?.92:1; k.ld=k.tay;
+  if(k.kieu==='nam'||k.kieu==='nu'){ them(B.ao,k.ao); them(B.tayT,k.ao); them(B.tayP,k.ao); }
+  if(k.kieu==='nu'&&k.vay) them(B.vay,k.vayC);
+  if(k.kieu==='adnu'){ them(B.aoDaiNu,k.ao); them(B.tayT,k.ao); them(B.tayP,k.ao); k.ld=1.78; if(k.hoa) them(B.hoaNu,0xffffff); }
+  if(k.kieu==='adnam'){ them(B.aoDaiNam,k.ao); them(B.tayT,k.ao); them(B.tayP,k.ao); k.ld=1.78; them(B.hoaNam,VANG); them(B.khan,k.ao); }
+  them(nu?B.tocDai:B.tocNgan,k.toc);
+  if(k.non) them(B.non,0xffffff); else if(k.mu) them(B.mu,pick3(i,[0xf2efe8,0x2f6fb5,0xd8433b,0xe8d9b0])); else if(k.bando) them(B.bando,0xc8202a);
+  if(k.balo) them(B.balo,pick3(i,[0x2d3e66,0xd8433b,0x3a3a3a,0x3f8f5a]));
+  if(k.chup) them(B.may,0xffffff);
+  if(k.dan) them(B.co,pick3(i,[0xe7b93a,0xd8433b,0x2f9a6a]));
+});
+function pick3(i,a){ return a[i%a.length]; }
+const khC=new THREE.Color();
+BP.forEach(b=>{ const m=b.m=new THREE.InstancedMesh(b.geo,khM,Math.max(1,b.ai.length)); m.count=b.ai.length;
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow=!!b.bong; m.frustumCulled=false; scene.add(m); });
+KHACH.forEach(k=>k.bp.forEach(p=>p.b.m.setColorAt(p.o,khC.set(p.col))));
+BP.forEach(b=>{ if(b.m.instanceColor) b.m.instanceColor.needsUpdate=true; });
+const KH_THAN=new THREE.Matrix4(), KH_K={than:KH_THAN,dau:new THREE.Matrix4(),chanT:new THREE.Matrix4(),chanP:new THREE.Matrix4(),tayT:new THREE.Matrix4(),tayP:new THREE.Matrix4()};
+function khop(out,x,y,z,rx,rz,sx,sy){ _e.set(rx,0,rz); _q.setFromEuler(_e); out.compose(_v.set(x,y,z),_q,_s.set(sx,sy,sx)); return out.premultiply(KH_THAN); }
+function khDat(k,x,z,h,bob,sw,t){
+  _e.set(0,h,0); _q.setFromEuler(_e); KH_THAN.compose(_v.set(x,groundH(x,z)+bob,z),_q,_s.setScalar(k.c));
+  const hs=k.kid?1.16:1;
+  khop(KH_K.dau,0,4.82,0,k.r?0:Math.sin(k.pha+t*.6)*.06,0,hs,hs);
+  khop(KH_K.chanT,-.18,2.6,0,.5*sw,0,1,1); khop(KH_K.chanP,.18,2.6,0,-.5*sw,0,1,1);
+  let aT=-.45*sw, aP=.45*sw, zT=-.1, zP=.1;
+  if(k.chup){ aT=aP=-1.2; zT=.18; zP=-.18; } else if(!k.r){ aT=Math.sin(t*.8+k.pha)*.05; aP=-aT; }
+  if(k.dan) aP=-.9, zP=.06;
+  khop(KH_K.tayT,-k.vai,4.08,0,aT,zT,1,1); khop(KH_K.tayP,k.vai,4.08,0,aP,zP,1,1);
+  for(const p of k.bp){ const b=p.b;
+    if(b===B.tayT||b===B.tayP){ _m4.copy(b===B.tayT?KH_K.tayT:KH_K.tayP).multiply(_sc.makeScale(1,k.ld,1)); b.m.setMatrixAt(p.o,_m4); }
+    else if(b===B.ao&&k.loai!==1){ _m4.copy(KH_THAN).multiply(_sc.makeScale(k.loai,1,.95)); b.m.setMatrixAt(p.o,_m4); }
+    else b.m.setMatrixAt(p.o,KH_K[b.khop]); }
 }
+const _m4=new THREE.Matrix4(), _sc=new THREE.Matrix4();
 function viTri(r,s){ const L=r.L; let d=r.vong?((s%L)+L)%L:(((s%(2*L))+2*L)%(2*L)), lui=false; if(!r.vong&&d>L){ d=2*L-d; lui=true; }
   let g=r.seg[r.seg.length-1]; for(const q of r.seg) if(d<=q.o+q.l){ g=q; break; }
   const u=Math.min(d-g.o,g.l); return {x:g.x1+g.dx*u,z:g.z1+g.dz*u,dx:lui?-g.dx:g.dx,dz:lui?-g.dz:g.dz}; }
 function capNhatKhach(dt,t){
   for(let i=0;i<NK;i++){ const k=KHACH[i];
-    if(k.r){ k.s+=k.v*dt; const p=viTri(k.r,k.s), sg=Math.sign(k.v), dx=p.dx*sg, dz=p.dz*sg;
-      khDat(k,p.x-dz*k.lech,p.z+dx*k.lech,Math.atan2(dx,dz),Math.abs(Math.sin(t*7+k.pha))*.12,i); }
-    else khDat(k,k.x,k.z,k.h+Math.sin(t*.4+k.pha)*.5,0,i); }
-  for(const m of [khThan,khChan,khDau,khNon,khMu,khCo,khCan,khMay]) m.instanceMatrix.needsUpdate=true;
+    if(k.r){ k.s+=k.v*dt; const p=viTri(k.r,k.s), sg=Math.sign(k.v), dx=p.dx*sg, dz=p.dz*sg, ph=t*(k.kid?8:6.5)+k.pha;
+      khDat(k,p.x-dz*k.lech,p.z+dx*k.lech,Math.atan2(dx,dz),Math.abs(Math.cos(ph))*.08,Math.sin(ph),t); }
+    else khDat(k,k.x,k.z,k.h+Math.sin(t*.4+k.pha)*.5,0,0,t); }
+  for(const b of BP) b.m.instanceMatrix.needsUpdate=true;
 }
 capNhatKhach(0,0);
-for(const m of [khThan,khChan,khDau,khNon,khMu,khCo,khCan,khMay]) m.instanceColor.needsUpdate=true;
 
 
 /* ---------- labels ---------- */
@@ -677,7 +789,7 @@ function nextHint(){
 }
 
 /* ---------- movement ---------- */
-const pos=new THREE.Vector3(-70,0,306); let yaw=Math.PI, walkPhase=0;
+const pos=new THREE.Vector3(-70,0,306); let yaw=Math.PI, walkPhase=0, tocDoTa=0;
 const keys=new Set();
 const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 addEventListener('keydown',e=>{
@@ -787,7 +899,8 @@ function tick(){
   const sw=moving?Math.sin(walkPhase):0, amp=moving?1:0;
   legs[0].rotation.x=.55*sw; legs[1].rotation.x=-.55*sw;
   arms[0].rotation.x=-.45*sw; arms[1].rotation.x=.45*sw;
-  flaps[0].piv.rotation.x=-.14*Math.abs(sw)*amp-.04*Math.sin(t*2); flaps[1].piv.rotation.x=.2*Math.abs(sw)*amp+.04*Math.sin(t*2+1);
+  flaps[0].piv.rotation.x=-.1*Math.abs(sw)*amp-.03*Math.sin(t*2); flaps[1].piv.rotation.x=.12*Math.abs(sw)*amp+.03*Math.sin(t*2+1);
+  tocDoTa+=((moving?(keys.has('fast')?1:.6):0)-tocDoTa)*Math.min(1,dt*3); if(!reduce) taoBay(t,tocDoTa);
   body.position.y=moving?Math.abs(Math.cos(walkPhase))*.12:Math.sin(t*2)*.02;
   head.rotation.y=moving?0:Math.sin(t*.7)*.25;
   capNhatKhach(dt,t);
